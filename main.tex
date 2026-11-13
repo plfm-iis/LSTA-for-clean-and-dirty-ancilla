@@ -98,6 +98,37 @@ fails by this example. The existential $V$ absorbs any overall global phase.
 If a target operation is specified, its correctness is a separate
 requirement on $V$.
 
+\subsection{Mixed clean/dirty ancilla safety}
+
+We now allow clean and dirty ancillas in the same circuit.
+Let $D$ be the data register, $C$ a $c$-qubit clean ancilla register,
+and $B$ a dirty ancilla register. The register $C$ is initialized to
+$\lvert0^c\rangle_C$, independently of the remaining system.
+
+\begin{definition}[Mixed-ancilla safety]
+A unitary $U$ on $\mathcal H_D\otimes\mathcal H_C\otimes\mathcal H_B$
+satisfies mixed-ancilla safety if there exists a unitary $V$ on
+$\mathcal H_D$ such that, for every data state $\lvert\psi\rangle_D$
+and dirty-ancilla state $\lvert\phi\rangle_B$,
+\begin{equation}\label{eq:mixed-safety}
+\begin{aligned}
+ &U(\lvert\psi\rangle_D\otimes\lvert0^c\rangle_C
+       \otimes\lvert\phi\rangle_B)\\
+ &\qquad=V\lvert\psi\rangle_D\otimes\lvert0^c\rangle_C
+       \otimes\lvert\phi\rangle_B.
+\end{aligned}
+\end{equation}
+The same $V$ must work for all inputs; in particular, it cannot depend
+on $\lvert\phi\rangle_B$.
+\end{definition}
+
+Thus the data may change, the clean ancillas return to zero, and the
+dirty ancillas return to their original state. By linearity, this
+condition also covers entanglement between $D$ and $B$, and with an
+untouched external system. When $B$ is empty, the definition reduces
+to clean-ancilla safety; when $C$ is empty, it reduces to
+dirty-ancilla safety.
+
 \begin{thebibliography}{9}
 \bibitem{lsta}
 Parosh Aziz Abdulla et al.
