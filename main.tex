@@ -129,6 +129,248 @@ untouched external system. When $B$ is empty, the definition reduces
 to clean-ancilla safety; when $C$ is empty, it reduces to
 dirty-ancilla safety.
 
+\section{Checking clean ancillas with LSTAs}\label{sec:checking-clean}
+
+This section checks one property: every clean ancilla returns to zero.
+The data output is unrestricted. Data qubits may change and may be
+entangled with one another. Checking the intended data operation or
+restoring dirty ancillas requires additional conditions.
+
+\subsection{From qubit conditions to amplitude patterns}
+
+Consider three qubits in the order $(d_1,a,d_2)$, where $a$ is clean.
+The informal postcondition $(*,0,*)$ means that the middle qubit must
+be zero, while the data qubits may have any joint state. An allowed
+output therefore has the form
+\[
+ \lvert\Psi\rangle=\sum_{i,j\in\{0,1\}}\alpha_{ij}\lvert i,0,j\rangle,
+ \qquad \sum_{i,j}|\alpha_{ij}|^2=1.
+\]
+For example, $(\lvert000\rangle+\lvert101\rangle)/\sqrt2$ is allowed:
+the data qubits are entangled, but the ancilla is zero.
+
+An LSTA stores amplitudes at leaves. In basis order
+$000,001,010,011,100,101,110,111$, the same condition becomes
+\[
+ (*,*,0,0,*,*,0,0).
+\]
+Every basis string whose middle bit is $1$ must have amplitude zero.
+The other amplitudes are unrestricted, apart from normalization.
+Each star is independent: two stars need not match equal amplitudes,
+even when their leaves use the same automaton state.
+
+Thus the qubit-level condition is the specification, and the leaf
+pattern is its encoding. At a data level, \emph{both branches continue
+checking the remaining ancilla levels}. Skipping the entire subtree
+would lose those checks.
+
+Fix $N$ qubits in a specified order, and let
+$J\subseteq\{1,\ldots,N\}$ be the clean-ancilla positions. Define
+\begin{equation}\label{eq:clean-pattern}
+ P_J(b_1\cdots b_N)=
+ \begin{cases}
+ * & \text{if }b_j=0\text{ for every }j\in J,\\
+ 0 & \text{otherwise}.
+ \end{cases}
+\end{equation}
+A concrete amplitude tree matches this pattern when each zero matches
+a zero amplitude; a star matches any complex amplitude.
+Let $\gamma(P_J)$ contain all matching trees, including unnormalized
+vectors. Its normalized members are exactly the allowed outputs.
+Any interleaving of data and ancilla qubits is valid, provided the
+input automaton, gate operations, and postcondition use the same order.
+
+\subsection{A compact pattern automaton}
+
+Use two states per level: $f_i$ means that all clean bits in the
+prefix are zero; $z_i$ means that a clean bit was already $1$, so
+all amplitudes below must be zero. The root is $f_1$.
+For $1\leq i\leq N$, use
+\[
+\begin{array}{ll}
+ f_i\xrightarrow{\{1\}}x_i(f_{i+1},f_{i+1}) & i\notin J,\\
+ f_i\xrightarrow{\{1\}}x_i(f_{i+1},z_{i+1}) & i\in J,\\
+ z_i\xrightarrow{\{1\}}x_i(z_{i+1},z_{i+1}) & \text{every }i,
+\end{array}
+\]
+and leaf transitions
+\[
+ f_{N+1}\xrightarrow{\{1\}}*,\qquad
+ z_{N+1}\xrightarrow{\{1\}}0.
+\]
+This automaton $\mathcal B_J$ has $2(N+1)$ states and $2N+2$
+transitions. It is an ordinary LSTA over a \emph{pattern alphabet},
+generating one pattern tree. Its concrete meaning independently
+replaces each star occurrence with an amplitude. This meaning is
+different from an ordinary LSTA language over complex amplitudes:
+sharing $f_{N+1}$ does not equate the amplitudes matched there.
+
+\subsection{Verification procedure}
+
+Let $D$ contain all non-clean qubits and $A$ the clean register.
+Tensor notation groups these registers for readability; trees still
+use the fixed qubit order.
+\begin{enumerate}
+ \item Construct an input LSTA representing exactly
+ \[
+ \mathcal I=\{\lvert x\rangle_D\otimes\lvert0^{|J|}\rangle_A:
+                  x\in\{0,1\}^{N-|J|}\}.
+ \]
+ These are all data basis inputs with the clean ancillas zero.
+ \item Apply the circuit's exact LSTA gate transformers to obtain
+ $\mathcal A_{\mathrm{out}}$, representing exactly $U(\mathcal I)$.
+ \item Check whether every tree of $\mathcal A_{\mathrm{out}}$
+ matches $P_J$. Return \textsc{Safe} precisely when it does.
+\end{enumerate}
+The finite input set always has an LSTA representation; the procedure
+need not enumerate its trees explicitly.
+
+\paragraph{Adapting existing entailment.}
+We specialize the entailment construction
+of~\cite[Section 6.2, Theorem 14]{lsta}.
+It explores synchronized left-hand transitions and tracks candidate
+right-hand runs by maps $F:S\to 2^{Q_{\mathcal B}}$, recording which
+right-hand states occur alongside each left-hand state at a level.
+Keep internal-symbol matching, ordered-child propagation, and level
+synchronization. At leaves replace equality by the directional test
+\begin{equation}\label{eq:wildcard-match}
+ \operatorname{match}(a,p)\ \Longleftrightarrow\
+ (p=*)\ \lor\ (p=0\ \land\ a=0).
+\end{equation}
+Here $a$ is a concrete output amplitude and $p$ a pattern label.
+
+The precise specialization is particularly simple because
+$\mathcal B_J$ has one root and one transition per state.
+For each output root $q$, start with $S=\{q\}$ and $F(q)=\{f_1\}$.
+At each internal level, explore every selection of one transition per
+state in $S$ whose choice sets have nonempty intersection.
+For a selected left-hand transition with children $(q_0,q_1)$ and
+each corresponding pattern transition with children $(r_0,r_1)$,
+add $r_0$ to $F'(q_0)$ and $r_1$ to $F'(q_1)$.
+Take unions when a child state occurs more than once.
+The next domain is the set of selected left-hand children.
+
+At the leaf level, explore every synchronized selection of left-hand
+leaf transitions. For each selection require
+$\operatorname{match}(a_q,p_r)$ for \emph{every}
+$q\in S$ and $r\in F(q)$.
+A failed comparison on a complete run is a counterexample.
+Discard internal paths with no synchronized continuation, since they
+describe no accepted output tree. Return \textsc{Safe} if no complete
+run yields a counterexample.
+This is the deterministic-pattern specialization of the existing
+entailment construction with its leaf comparison changed.
+
+\subsection{A worked circuit}
+
+Use qubit order $(d,a)$. Apply $\operatorname{CNOT}_{d\to a}$, then
+$Z_a$, then $\operatorname{CNOT}_{d\to a}$. For arbitrary input:
+\[
+\begin{aligned}
+ (\alpha\lvert0\rangle+\beta\lvert1\rangle)\lvert0\rangle
+ &\longmapsto\alpha\lvert00\rangle+\beta\lvert11\rangle\\
+ &\longmapsto\alpha\lvert00\rangle-\beta\lvert11\rangle\\
+ &\longmapsto\alpha\lvert00\rangle-\beta\lvert10\rangle.
+\end{aligned}
+\]
+The final amplitudes $(\alpha,0,-\beta,0)$ match $(*,0,*,0)$.
+The ancilla is restored, while the data undergoes $Z$.
+Omitting the last CNOT makes input $\lvert10\rangle$ produce
+$-\lvert11\rangle$, violating the zero required at $11$.
+
+\subsection{Correctness}
+
+The following lemma assumes a finite LSTA layered by depth: at depth
+$i-1<N$ transitions carry $x_i$, and at depth $N$ they carry
+amplitudes. For fixed-depth amplitude trees this form can be obtained
+by pairing states with their depths and retaining only transitions of
+the required shape. We also assume an exact test for whether an
+amplitude is zero.
+
+\begin{lemma}[Correctness of the pattern check]\label{lem:pattern-check}
+The matching procedure terminates and returns \textsc{Safe} on
+$\mathcal A$ and $\mathcal B_J$ if and only if
+$\mathcal L(\mathcal A)\subseteq\gamma(P_J)$.
+\end{lemma}
+\begin{proof}
+Fix a root and a sequence of synchronized left-hand selections.
+Distinct transitions from one state have disjoint choice sets.
+Hence all occurrences of a state at one level use the same transition.
+Selecting one transition per state explores exactly the possible run
+prefixes.
+
+The invariant is: $r\in F(q)$ exactly when some node of the current
+run prefix has left-hand state $q$ and pattern state $r$.
+It holds at the root. Propagating corresponding children establishes
+the induction step; unions preserve every pair, including when the
+same left-hand state occurs in both allowed and zero-required parts
+of the pattern. Multiplicities are unnecessary because every pair
+is checked.
+
+At leaves all occurrences of $q$ have the same amplitude $a_q$.
+The invariant therefore makes the comparisons exactly the required
+tests at every leaf. A complete synchronized run fails precisely when
+its accepted tree has a nonzero amplitude on a basis string with a
+clean bit equal to $1$. Conversely, an accepted tree violating the
+pattern has an accepting run whose selections are explored, and is
+detected. Dead prefixes contribute no accepted trees.
+There are finitely many selections at each of $N+1$ levels, so the
+procedure terminates.
+\qed
+\end{proof}
+
+\begin{theorem}[Correctness of clean-ancilla verification]
+\label{thm:clean-check}
+Let $U$ be unitary on the fixed $N$ qubits. Assume that the input LSTA
+represents exactly $\mathcal I$, the gate transformers terminate and
+compute exact output languages, and amplitude zero testing is exact.
+Then the three-step procedure terminates and returns \textsc{Safe}
+if and only if $U$ satisfies clean-ancilla
+safety~\eqref{eq:clean-safety}.
+\end{theorem}
+\begin{proof}
+Following a basis string in $\mathcal B_J$ reaches $f_{N+1}$
+exactly when all clean bits are zero, and otherwise reaches $z_{N+1}$.
+Thus $\gamma(P_J)$ represents precisely the linear subspace
+\[
+ \mathcal S=\mathcal H_D\otimes
+             \operatorname{span}\{\lvert0^{|J|}\rangle_A\}.
+\]
+Exact symbolic execution and Lemma~\ref{lem:pattern-check} imply that
+the procedure returns \textsc{Safe} exactly when
+$U(\mathcal I)\subseteq\mathcal S$.
+
+Suppose this inclusion holds. Since $\mathcal I$ is a basis of
+$\mathcal S$, linearity gives $U(\mathcal S)\subseteq\mathcal S$.
+In plain terms, a superposition of basis inputs still produces an
+output with all ancillas zero. Define the linear map $V$ by
+\[
+ U(\lvert\psi\rangle_D\otimes\lvert0^{|J|}\rangle_A)
+   =V\lvert\psi\rangle_D\otimes\lvert0^{|J|}\rangle_A.
+\]
+The output lies in $\mathcal S$, so this defines $V$ uniquely.
+Unitarity of $U$ gives
+$\langle V\psi\mid V\varphi\rangle=\langle\psi\mid\varphi\rangle$.
+Thus $V$ preserves inner products. Its domain and codomain have the
+same finite dimension, so it is unitary. The same $V$ works for all
+inputs, proving clean-ancilla safety.
+
+Conversely, clean-ancilla safety immediately implies
+$U(\mathcal I)\subseteq\mathcal S$, so the procedure returns
+\textsc{Safe}. Termination follows from the assumed transformers and
+Lemma~\ref{lem:pattern-check}.
+\qed
+\end{proof}
+
+Basis inputs suffice because the allowed outputs form a linear
+subspace; checking just one basis input would not suffice.
+With an overapproximation of the output language, a successful check
+remains sound, but a failed check may be spurious. The equivalence
+in the theorem requires exactness.
+This proves the mathematical procedure, not a verified software
+implementation. Using numerical tolerance instead of exact zero
+testing requires a separate approximate-safety statement.
+
 \begin{thebibliography}{9}
 \bibitem{lsta}
 Parosh Aziz Abdulla et al.
