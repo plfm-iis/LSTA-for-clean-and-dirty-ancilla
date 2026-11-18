@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 21db064a1510447535fc5bc8b040d0963bcb8cf5
+          ref: 9edb5866b12149768321e22e0420b38a2cb1d174
           persist-credentials: false
       - name: Apply only approved files with conflict protection
         env:
@@ -42,12 +42,12 @@ jobs:
           before="$(git -C "$target" rev-parse HEAD)"
           branch="$(git -C "$target" symbolic-ref --short HEAD)"
           echo "Overleaf before: $before"
-          test "$before" = 44e513dff4f6cdeb67ce5772fd92afb58e5c9983 || { echo "::error::Overleaf revision changed; stopping."; exit 1; }
+          test "$before" = af7b64429c18631b0a612c556f61804343e980f3 || { echo "::error::Overleaf revision changed; stopping."; exit 1; }
           test -f "$target/main.tex" && test ! -L "$target/main.tex"
           old="$(git -C "$target" hash-object main.tex)"
           approved="$(git hash-object main.tex)"
           case "$old" in
-            3cb5b915b59abf57e266eb189f6266a4265d047a) ;;
+            32e19209ef80960b82251f8ab06753ce33618775) ;;
             "$approved") ;;
             *) echo "::error::Overleaf main.tex has concurrent or unreviewed changes. No files pushed."; exit 1 ;;
           esac
@@ -58,7 +58,7 @@ jobs:
           cp main.tex llncs.cls "$target/"
           git -C "$target" add -- main.tex llncs.cls
           if ! git -C "$target" diff --cached --quiet; then
-            git -C "$target" -c user.name=guluchen -c user.email=3191681+guluchen@users.noreply.github.com commit -m "Add mixed ancilla safety as approved"
+            git -C "$target" -c user.name=guluchen -c user.email=3191681+guluchen@users.noreply.github.com commit -m "Add clean ancilla tutorial and correctness proof"
             live="$(git -C "$target" ls-remote origin "refs/heads/$branch" | cut -f1)"
             test "$live" = "$before" || { echo "::error::Overleaf revision changed. No files pushed."; exit 1; }
             git -C "$target" push origin "HEAD:refs/heads/$branch"
@@ -68,4 +68,4 @@ jobs:
           test "$(git -C "$target" rev-parse FETCH_HEAD:main.tex)" = "$(git hash-object main.tex)"
           test "$(git -C "$target" rev-parse FETCH_HEAD:llncs.cls)" = "$(git hash-object llncs.cls)"
           echo "Verified Overleaf revision: $(git -C "$target" rev-parse FETCH_HEAD)"
-          echo "Approved GitHub source: 21db064a1510447535fc5bc8b040d0963bcb8cf5"
+          echo "Approved GitHub source: 9edb5866b12149768321e22e0420b38a2cb1d174"
