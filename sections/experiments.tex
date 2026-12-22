@@ -1,13 +1,13 @@
+\section{Experimental Evaluation}\label{sec:evaluation}
+
 \subsection{Experimental setup}
-We evaluate Release AutoQ with its SWTA backend, automatic qubit
-ordering and linear-invariant entailment on an Apple M6 machine (12
-logical CPUs and 24~GiB RAM). For dirty safety we compare \methodSingle{},
-\methodTwo{}, and \methodTwoM{}. The baselines are serial MQT QCEC~3.12.0
-with Qiskit~2.6.3 (exact Pauli-conjugation equivalence) and Quokka\#~2.7.5
-with GPMC (weighted model counting, tolerance $10^{-12}$). We use
-per-qubit checks, with conditional Paulis and clean-subspace invariance
-for mixed QCEC checks, and clean-zero input/output
-constraints for Quokka\#.
+We use AutoQ's SWTA backend in Release mode with automatic qubit
+ordering, on an Apple M6 machine (12 logical CPUs and 24~GiB RAM).
+For dirty safety we compare \methodSingle{}, \methodTwo{}, and
+\methodTwoM{}. The baselines follow Li et al.~\cite{li2026ancilla},
+using serial MQT QCEC~3.12.0 with Qiskit~2.6.3 and Quokka\#~2.7.5
+with GPMC (tolerance $10^{-12}$). For mixed benchmarks, we extend
+their checks to include the specified clean ancillas.
 
 We use 57 original circuits from the CAV~2026 \href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla} and a
 supported-angle suite (48 originals and nine variants), each with 45
