@@ -31,15 +31,13 @@ arbitrary output amplitudes at permitted basis addresses. The other
 leaves impose zero constraints.
 
 \paragraph{Dirty-ancilla procedures.}
-The implementation offers three modes. The per-qubit mode makes
+The implementation offers three modes. \methodTwoM{} makes
 $2m$ entailment calls for $m$ dirty ancillas, checking $\lvert0\rangle$
-and $\lvert+\rangle$ separately at each target. The two-entailment
-mode first checks preservation of all dirty input bits using their
-recorded colors. The second call surrounds the original circuit with
+and $\lvert+\rangle$ separately at each target. \methodTwo{} first checks
+preservation of all dirty input bits using their recorded colors. The second call surrounds the original circuit with
 Hadamards on every dirty wire and checks the all-zero condition. Both
-modes use the original circuit width. The single-entailment mode
-constructs the controlled reflection and cyclic-shift wrapper of
-\cref{sec:dirty-selectors}. It adds two selector qubits and borrows
+modes use the original circuit width. \methodSingle{} constructs the
+controlled reflection and cyclic-shift wrapper of \cref{sec:dirty-selectors}. It adds two selector qubits and borrows
 available workspace for the reflection, adding temporary zero-initialized
 qubits if necessary. Each user-selected clean qubit remains fixed to
 zero in the generated checks, so the modes also check mixed clean/dirty
@@ -72,7 +70,7 @@ of the spans of all multi-qubit gates, breaking ties by the largest gate
 span. A gate's span is the difference between the maximum and minimum of
 its operand levels. We use the best candidate and apply its permutation
 consistently to the circuit wire mapping, the precondition and the
-postcondition. The single-entailment shift pins the selector and dirty
+postcondition. The shift in \methodSingle{} pins the selector and dirty
 levels to preserve the carry recurrence. Ordering is enabled by default.
 
 \paragraph{Parameterized circuits.}
