@@ -1,43 +1,40 @@
 \section{Experimental Evaluation}\label{sec:evaluation}
 
 \subsection{Experimental setup}
-We use AutoQ's SWTA backend in Release mode with automatic qubit
-ordering, on an Apple M6 machine (12 logical CPUs and 24~GiB RAM).
-For single-target checks we use the clean checker and \methodTwoM{}.
-For multiple targets we compare \methodSingle{}, \methodTwo{}, and
-\methodTwoM{}. The baselines follow Li et al.~\cite{li2026ancilla},
-using serial MQT QCEC~3.12.0 with Qiskit~2.6.3 and Quokka\#~2.7.5
-with GPMC (tolerance $10^{-12}$). For mixed benchmarks, we extend
-their checks to include the specified clean ancillas.
+We run Release AutoQ (SWTA and automatic qubit ordering), serial MQT
+QCEC~3.12.0 with Qiskit~2.6.3, and Quokka\#~2.7.5 with GPMC (tolerance
+$10^{-12}$) on an Apple M6 (12 logical CPUs, 24~GiB RAM). The baselines
+follow Li et al.~\cite{li2026ancilla}, extended to mixed ancillas.
 
-We select 57 circuits from the CAV~2026
-\href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla}.
-As AutoQ currently supports only a restricted set of rotation angles,
-we replace all unsupported rotations in nine circuits with supported
-angles or equivalent gate sequences. The resulting set has 48 unchanged
-circuits and nine modified circuits, preserving the expected safety
-classifications. For each circuit, we check exactly one ancilla, namely
-the target specified in the artifact manifest. All tools use this same
-set of 45 dirty-safe, six clean-only and six targets violating both
-properties. For multi-ancilla verification, we derive 21 configurations
-from the CAV~2026 circuits of Li et al.~\cite{li2026ancilla} by selecting
-$m=2,4,8$ dirty ancillas where available. We also test twelve synthetic
-cases with up to 48 dirty ancillas and the dirty-workspace AutoQ
-Grover/04--17 series (7--33
-qubits, 2--15 dirty ancillas). For symbolic verification, we use eleven
-ancilla-role configurations from the original POPL~2026 WTT circuit
-families~\cite{swta}, covering all admitted widths.
+For RQ1, we select 57 distinct circuits from the main and appendix
+tables of the CAV~2026
+\href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla},
+covering arithmetic, search, and random circuits (5--9999 qubits) for
+a direct cross-tool comparison. We check exactly one manifest-specified
+ancilla per circuit. Since AutoQ supports a restricted set of rotation
+angles, we replace unsupported rotations in nine circuits with supported angles
+or equivalent gate sequences. All tools use the resulting circuits (48
+unchanged, nine modified), preserving 45 dirty-safe, six clean-only,
+and six targets violating both properties.
 
-Each fixed-width attempt shares a 12~GiB sampled RSS limit and a
-180-second deadline across all obligations (600 seconds for AutoQ
-Grover). We report end-to-end wall times including wrappers, with medians
-of up to three repetitions for ordinary cases and one run per scaling
-instance. External scaling sweeps stop at their first resource limit.
-We reuse matching archived CAV measurements, with identical inputs,
-targets, tool versions and limits. The additional baseline tool streams
-run concurrently. Symbolic timings are medians of three sequential
-runs, reporting WTT execution and entailment separately. We record
-SWTA sizes and profile the verification stages and Grover iterations.
+For RQ2, varying $m=2,4,8$ dirty targets on fixed CAV circuits yields
+21 configurations and isolates the effect of target count. Twelve synthetic
+identity, borrowed-MCX and phase-error cases extend $m$ to 48 and provide
+positive and negative controls, including mixed ancilla specifications.
+We scale circuit size, ancilla count and iterations together using
+AutoQ Grover/04--17 (7--33 qubits, 2--15 dirty ancillas), converting the clean workspace
+using toggle detection~\cite{liu2026uncomputation}. For RQ3, eleven
+ancilla selections from the five original POPL~2026 WTT families~\cite{swta}
+cover safe and unsafe properties over all admitted widths.
+
+Fixed-width attempts share a 180-second deadline (600 seconds for
+AutoQ Grover) and a 12~GiB sampled RSS limit across all obligations.
+We report end-to-end wall times, medians of up to three repetitions,
+and one run per scaling instance; external scaling stops at the first
+resource limit. Matching archived CAV measurements are reused and
+new baseline tool streams run concurrently. Symbolic timings use
+medians of three sequential runs, reporting WTT execution, entailment, and SWTA
+sizes. We also profile the verification stages and Grover iterations.
 
 \subsection{Research questions}
 
