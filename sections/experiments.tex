@@ -3,7 +3,8 @@
 \subsection{Experimental setup}
 We use AutoQ's SWTA backend in Release mode with automatic qubit
 ordering, on an Apple M6 machine (12 logical CPUs and 24~GiB RAM).
-For dirty safety we compare \methodSingle{}, \methodTwo{}, and
+For single-target checks we use the clean checker and \methodTwoM{}.
+For multiple targets we compare \methodSingle{}, \methodTwo{}, and
 \methodTwoM{}. The baselines follow Li et al.~\cite{li2026ancilla},
 using serial MQT QCEC~3.12.0 with Qiskit~2.6.3 and Quokka\#~2.7.5
 with GPMC (tolerance $10^{-12}$). For mixed benchmarks, we extend
@@ -40,24 +41,51 @@ SWTA sizes and profile the verification stages and Grover iterations.
 
 \subsection{Research questions}
 
-We design the experiments to address the following questions.
 \begin{description}
-\item[\textbf{RQ1 (Cross-tool verification).}]
-How accurately and efficiently does AutoQ check clean and dirty
-ancilla safety on fixed-width circuits compared with QCEC and Quokka\#?
-\item[\textbf{RQ2 (Multiple ancillas).}]
-How do \methodSingle{} and \methodTwo{} scale with the
-number of dirty ancillas and circuit size, compared with \methodTwoM{}
-and the external baselines?
-\item[\textbf{RQ3 (Cost of verification).}]
-Where is the time spent in SWTA verification, including the circuit
-wrappers, gate execution, and entailment, and how do the automata grow
-through successive Grover iterations?
-\item[\textbf{RQ4 (Parameterized verification).}]
-Can our SWTA method establish clean and dirty ancilla safety for
-unbounded-width circuit families, and what are the resulting symbolic
-SWTA sizes and execution and entailment costs?
+\item[\textbf{RQ1 (Single-ancilla safety).}]
+How does AutoQ compare with QCEC and Quokka\# in verifying clean and
+dirty safety for an individual ancilla?
+\item[\textbf{RQ2 (Multiple dirty ancillas).}]
+How do \methodSingle{}, \methodTwo{}, and \methodTwoM{} scale with
+the number of dirty ancillas and circuit size, compared with the
+external baselines?
+\item[\textbf{RQ3 (Parameterized verification).}]
+Can AutoQ verify clean and dirty ancilla safety for whole circuit
+families without fixing the number of qubits?
 \end{description}
+
+\subsection{Single-ancilla safety (RQ1)}
+
+We compare AutoQ's clean check and \methodTwoM{} against the two
+external tools on the 57 CAV circuits, selecting one target per
+circuit. Table~\ref{tab:single-target-results} uses the measurements
+from our initial SWTA release build. It reports completion counts and
+median paired speedups computed from the per-circuit wall times on
+instances completed by both tools. All completed checks agree with
+the expected safety verdicts. AutoQ completes 56 of the 57 circuits
+for both clean and dirty safety; its sole timeout is the 39-qubit
+Grover instance. AutoQ is faster on every circuit jointly completed
+with QCEC.
+
+\begin{table}[tb]
+\caption{Single-target verification on the 57 CAV circuits, including
+nine rotation-adjusted circuits. Median speedups compare AutoQ with
+each baseline across jointly completed cases.}
+\label{tab:single-target-results}
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Completed checks} & \multicolumn{2}{c}{AutoQ speedup} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Tool & Clean & Dirty & Clean & Dirty \\
+\midrule
+AutoQ & 56/57 & 56/57 & -- & -- \\
+QCEC & 41/57 & 38/57 & $15.90\times$ & $15.61\times$ \\
+Quokka\# & 51/57 & 49/57 & $9.77\times$ & $6.96\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Multiple dirty ancillas (RQ2)}
 
@@ -156,7 +184,7 @@ Phase leak & 36 & 16 & 1 & 0.0180 & 0.0069 & 0.0525 & 0.2462 & 0.3893 & P \\
 \end{longtable}
 \endgroup
 
-\subsection{Scaling on AutoQ Grover circuits (RQ2 and RQ3)}
+\subsubsection{Scaling on AutoQ Grover circuits}
 
 Table~\ref{tab:multi-grover} shows the scaling experiment with every
 work wire selected as a dirty ancilla. \methodTwo{}
@@ -212,7 +240,7 @@ Grover/17 & 33 & 15 & 0 & TO & 86.1655 & TO & NR & NR & S \\
 \end{longtable}
 \endgroup
 
-\subsection{Parameterized ancilla-safety verification}
+\subsection{Parameterized ancilla-safety verification (RQ3)}
 
 We evaluate ancilla safety on unbounded-width circuit families from the
 AutoQ-Para experiments~\cite{swta}, using the circuit WTTs of its
