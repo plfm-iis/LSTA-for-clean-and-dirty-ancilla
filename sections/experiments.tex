@@ -9,11 +9,15 @@ using serial MQT QCEC~3.12.0 with Qiskit~2.6.3 and Quokka\#~2.7.5
 with GPMC (tolerance $10^{-12}$). For mixed benchmarks, we extend
 their checks to include the specified clean ancillas.
 
-We use 57 original circuits from the CAV~2026 \href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla} and a
-supported-angle suite (48 originals and nine variants), each with 45
-dirty-safe, six clean-only and six targets that violate both properties.
-The original target lists come from the artifact manifest. We also test 21 CAV multi-target
-configurations with $m=2,4,8$, twelve synthetic cases with up to 48
+We select 57 circuits from the CAV~2026
+\href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla}.
+As AutoQ currently supports only a restricted set of rotation angles,
+we replace all unsupported rotations in nine circuits with supported
+angles or equivalent gate sequences. The resulting set has 48 unchanged
+circuits and nine modified circuits, preserving the original target
+lists and expected safety classifications. All tools use this same set
+of 45 dirty-safe, six clean-only and six targets violating both
+properties. We also test 21 CAV multi-target configurations with $m=2,4,8$, twelve synthetic cases with up to 48
 dirty ancillas, and the dirty-workspace AutoQ Grover/04--17 series (7--33
 qubits, 2--15 dirty ancillas). For symbolic verification, we use eleven
 ancilla-role configurations from the original POPL~2026 WTT circuit
