@@ -1,17 +1,18 @@
 \subsection{Experimental setup}
 We evaluate Release AutoQ with its SWTA backend, automatic qubit
 ordering and linear-invariant entailment on an Apple M6 machine (12
-logical CPUs and 24~GiB RAM). For dirty safety we compare Single, Two,
-and the per-qubit $2m$ method. The baselines are serial MQT QCEC~3.12.0
+logical CPUs and 24~GiB RAM). For dirty safety we compare \methodSingle{},
+\methodTwo{}, and \methodTwoM{}. The baselines are serial MQT QCEC~3.12.0
 with Qiskit~2.6.3 (exact Pauli-conjugation equivalence) and Quokka\#~2.7.5
-with GPMC (weighted model counting, tolerance $10^{-12}$). We use per-qubit checks, with conditional Paulis and clean-subspace
-invariance for mixed QCEC checks, and clean-zero input/output
+with GPMC (weighted model counting, tolerance $10^{-12}$). We use
+per-qubit checks, with conditional Paulis and clean-subspace invariance
+for mixed QCEC checks, and clean-zero input/output
 constraints for Quokka\#.
 
 We use 57 original circuits from the CAV~2026 \href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla} and a
 supported-angle suite (48 originals and nine variants), each with 45
-dirty-safe, six clean-only and six targets that violate both properties. The original target
-lists come from the artifact manifest. We also test 21 CAV multi-target
+dirty-safe, six clean-only and six targets that violate both properties.
+The original target lists come from the artifact manifest. We also test 21 CAV multi-target
 configurations with $m=2,4,8$, twelve synthetic cases with up to 48
 dirty ancillas, and the dirty-workspace AutoQ Grover/04--17 series (7--33
 qubits, 2--15 dirty ancillas). For symbolic verification, we use eleven
@@ -37,8 +38,8 @@ We design the experiments to address the following questions.
 How accurately and efficiently does AutoQ check clean and dirty
 ancilla safety on fixed-width circuits compared with QCEC and Quokka\#?
 \item[\textbf{RQ2 (Multiple ancillas).}]
-How do the single-entailment and two-entailment methods scale with the
-number of dirty ancillas and circuit size, compared with the $2m$ method
+How do \methodSingle{} and \methodTwo{} scale with the
+number of dirty ancillas and circuit size, compared with \methodTwoM{}
 and the external baselines?
 \item[\textbf{RQ3 (Cost of verification).}]
 Where is the time spent in SWTA verification, including the circuit
@@ -62,21 +63,20 @@ variants, one of the $m$ dirty targets is clean-safe but dirty-unsafe.
 The other $m-1$ targets are dirty-safe on the clean-zero subspace.
 A numeric entry reports an end-to-end time in seconds for a completed
 check agreeing with the expected verdict. TO and MO denote timeout
-and memory limit, respectively. NR indicates that no completed
-measurement or resource-limit outcome is recorded for that entry.
+and memory limit, respectively. NR means not run after the preceding resource limit.
 
 All three AutoQ methods return the expected verdict on every one of
 the 33 configurations in all three repetitions (297 attempts).
-The two-entailment method completes faster than the $2m$ method on every
-configuration, with a median speedup of approximately $3.72$. The
-single-entailment method is faster on many MCX and adder instances,
-whereas Two is faster on all twelve synthetic cases. On the CAV
-19-qubit Grover circuit with eight dirty ancillas, the two-entailment
-method takes 0.1905 seconds, compared with 2.3574 seconds for Single
-and 1.5265 seconds for $2m$. The completed QCEC and Quokka\# checks
+\methodTwo{} completes faster than \methodTwoM{} on every
+configuration, with a median speedup of approximately $3.72$.
+\methodSingle{} is faster on many MCX and adder instances,
+whereas \methodTwo{} is faster on all twelve synthetic cases. On the CAV
+19-qubit Grover circuit with eight dirty ancillas, \methodTwo{} takes
+0.1905 seconds, compared with 2.3574 seconds for \methodSingle{} and
+1.5265 seconds for \methodTwoM{}. The completed QCEC and Quokka\# checks
 also agree with the expected verdicts. On the 33 configurations, QCEC
 completes 29 and Quokka\# completes 28; the remaining four and five
-checks, respectively, time out. Both baselines complete all twelve
+configurations, respectively, time out. Both baselines complete all twelve
 synthetic configurations.
 
 \begingroup
@@ -85,11 +85,11 @@ synthetic configurations.
 \begin{longtable}{@{}lrrrrrrrrl@{}}
 \caption{CAV~2026 multi-target circuits. End-to-end time (s).}\label{tab:multi-cav}\\
 \toprule
-Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
 \midrule
 \endfirsthead
 \toprule
-Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
 \midrule
 \endhead
 \bottomrule
@@ -124,11 +124,11 @@ Grover (r1) & 99 & 8 & 0 & 0.1618 & 0.0652 & 0.4796 & TO & 20.8959 & S \\
 \begin{longtable}{@{}lrrrrrrrrl@{}}
 \caption{Synthetic multi-target circuits. End-to-end time (s).}\label{tab:multi-synthetic}\\
 \toprule
-Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
 \midrule
 \endfirsthead
 \toprule
-Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
 \midrule
 \endhead
 \bottomrule
@@ -151,14 +151,20 @@ Phase leak & 36 & 16 & 1 & 0.0180 & 0.0069 & 0.0525 & 0.2462 & 0.3893 & P \\
 \subsection{Scaling on AutoQ Grover circuits (RQ2 and RQ3)}
 
 Table~\ref{tab:multi-grover} shows the scaling experiment with every
-work wire selected as a dirty ancilla. The two-entailment method
+work wire selected as a dirty ancilla. \methodTwo{}
 completes all fourteen AutoQ cases. For the 31-qubit instance with
 14 dirty ancillas, it takes 31.8784 seconds, compared with 406.6460
-and 450.6387 seconds for Single and $2m$, respectively. For the largest
-33-qubit case, Two finishes in 86.1655 seconds; Single and $2m$ reach
+and 450.6387 seconds for \methodSingle{} and \methodTwoM{}, respectively.
+For the largest 33-qubit case, \methodTwo{} finishes in 86.1655 seconds;
+\methodSingle{} and \methodTwoM{} reach
 the 600-second limit during gate execution. The latter completes 13
 of its 30 obligations. QCEC and Quokka\# each stop the increasing-size
 sweep at their first resource limit, with the remaining sizes marked NR.
+QCEC verifies Grover/11 in 225.5513 seconds and times out on Grover/12
+after 11 of 20 Pauli-conjugation checks. Quokka\# verifies Grover/04
+in 1.6673 seconds and times out on Grover/05 during the first
+Hadamard-basis weighted-model-counting call, after one of six checks.
+Both AutoQ register-wide methods finish these cases within the budget.
 
 The two checks on the largest case spend 43.489 and 42.099 seconds in
 circuit execution, while their entailments take 1.377 and 1.313
@@ -172,24 +178,24 @@ circuit execution, even at the largest completed AutoQ instance.
 \begin{longtable}{@{}lrrrrrrrrl@{}}
 \caption{AutoQ Grover scaling circuits. End-to-end time (s).}\label{tab:multi-grover}\\
 \toprule
-Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
 \midrule
 \endfirsthead
 \toprule
-Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
 Grover/04 & 7 & 2 & 0 & 0.0064 & 0.0064 & 0.0092 & 0.1714 & 1.6673 & S \\
-Grover/05 & 9 & 3 & 0 & 0.0140 & 0.0114 & 0.0269 & 0.2030 & NR & S \\
+Grover/05 & 9 & 3 & 0 & 0.0140 & 0.0114 & 0.0269 & 0.2030 & TO & S \\
 Grover/06 & 11 & 4 & 0 & 0.0339 & 0.0210 & 0.0750 & 0.3425 & NR & S \\
 Grover/07 & 13 & 5 & 0 & 0.0795 & 0.0382 & 0.1915 & 0.5794 & NR & S \\
 Grover/08 & 15 & 6 & 0 & 0.1773 & 0.0754 & 0.4730 & 1.2269 & NR & S \\
 Grover/09 & 17 & 7 & 0 & 0.4147 & 0.1489 & 1.1245 & 6.7972 & NR & S \\
 Grover/10 & 19 & 8 & 0 & 1.0429 & 0.3045 & 2.6992 & 64.6444 & NR & S \\
 Grover/11 & 21 & 9 & 0 & 2.6209 & 0.5893 & 5.8311 & 225.5513 & NR & S \\
-Grover/12 & 23 & 10 & 0 & 6.8549 & 1.1609 & 12.9305 & NR & NR & S \\
+Grover/12 & 23 & 10 & 0 & 6.8549 & 1.1609 & 12.9305 & TO & NR & S \\
 Grover/13 & 25 & 11 & 0 & 18.1879 & 2.4615 & 29.3764 & NR & NR & S \\
 Grover/14 & 27 & 12 & 0 & 51.0361 & 5.1980 & 67.0274 & NR & NR & S \\
 Grover/15 & 29 & 13 & 0 & 147.2099 & 12.6160 & 169.4513 & NR & NR & S \\
@@ -213,7 +219,7 @@ intended outputs included as negative controls, and the first unused
 syndrome wire is a positive control. The Heisenberg circuit declares
 no workspace, so we select its endpoint as a candidate ancilla.
 
-Following the two-entailment method of \cref{sec:dirty-double}, for each
+Following \methodTwo{} in \cref{sec:dirty-double}, for each
 configuration we construct a regular family of input SWTA
 trees whose colors record the wire role and input bit. For the
 computational-basis check, we require the selected output bits to equal
