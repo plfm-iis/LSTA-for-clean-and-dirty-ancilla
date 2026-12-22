@@ -1,98 +1,33 @@
 \subsection{Experimental setup}
+We evaluate Release AutoQ with its SWTA backend, automatic qubit
+ordering and linear-invariant entailment on an Apple M6 machine (12
+logical CPUs and 24~GiB RAM). For dirty safety we compare Single, Two,
+and the per-qubit $2m$ method. The baselines are serial MQT QCEC~3.12.0
+with Qiskit~2.6.3 (exact Pauli-conjugation equivalence) and Quokka\#~2.7.5
+with GPMC (weighted model counting, tolerance $10^{-12}$). We use per-qubit checks, with conditional Paulis and clean-subspace
+invariance for mixed QCEC checks, and clean-zero input/output
+constraints for Quokka\#.
 
-We evaluate the implementation described in \cref{sec:implementation}
-on fixed-width quantum circuits and on parameterized circuit families.
-For clean-ancilla safety we use the SWTA clean check. For dirty-ancilla
-safety we compare three AutoQ configurations: \emph{Single}, the
-selector-based check with the direct cyclic shift; \emph{Two}, the
-register-wide basis and uniform-superposition checks; and \emph{$2m$},
-the two checks per dirty qubit. The latter follows the per-qubit
-strategy of Li et al.~\cite{li2026ancilla}. All three use the same
-SWTA backend, automatic qubit ordering, and finite-depth entailment
-algorithm. They verify the same property for a given target selection.
+We use 57 original circuits from the CAV~2026 \href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla} and a
+supported-angle suite (48 originals and nine variants), each with 45
+dirty-safe, six clean-only and six targets that violate both properties. The original target
+lists come from the artifact manifest. We also test 21 CAV multi-target
+configurations with $m=2,4,8$, twelve synthetic cases with up to 48
+dirty ancillas, and the dirty-workspace AutoQ Grover/04--17 series (7--33
+qubits, 2--15 dirty ancillas). For symbolic verification, we use eleven
+ancilla-role configurations from the original POPL~2026 WTT circuit
+families~\cite{swta}, covering all admitted widths.
 
-\paragraph{Fixed-width benchmark suites.}
-Our first suite comes from the CAV~2026 artifact of Li et
-al.~\cite{li2026ancilla}, using the 57 distinct original circuits in
-\href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{the archived revision}.
-It includes Grover search, multi-controlled $X$ (MCX), adders, GHZ
-bridges and their error-injected variants, relative-phase implementations
-of MCX, and identity and random circuits. We use the target ancilla
-specified by the artifact manifest for each circuit. We additionally
-prepare a supported-angle suite comprising 48 unchanged originals and
-nine variants for the circuits containing rotations outside our current
-exact gate representation. The six bridge variants retain their
-original phase- or logic-error category, and the three identity variants
-preserve the original function up to global phase. Every tool receives
-the same circuit and target list within each comparison. Both the
-original and supported-angle suites have 45 dirty-safe targets, six
-clean-safe but dirty-unsafe targets, and six targets that violate both
-properties.
-
-To study the number of dirty ancillas, we derive 21 multi-target
-configurations from the CAV circuits by selecting two, four, or eight
-ancillas where available. We also construct twelve synthetic
-configurations covering identity circuits, borrowed MCX circuits with
-one additional clean ancilla, and their phase-leak variants. The
-synthetic cases contain up to 48 dirty ancillas. Their expected results
-include both dirty-safe and dirty-unsafe configurations. For a more
-challenging scaling experiment, we use the 14 dirty-workspace versions
-of AutoQ's Grover circuits (Grover/04--17), selecting all work wires.
-These circuits range from 7 to 33 total qubits and from 2 to 15 dirty
-ancillas, and the number of Grover iterations increases with the size
-of the search register.
-
-\paragraph{External baselines.}
-We use MQT QCEC 3.12.0 with Qiskit 2.6.3 and Quokka\# 2.7.5 with the
-GPMC weighted-model-counting solver from the CAV artifact. For a
-single clean target the baselines check preservation of its zero
-subspace. For dirty targets they perform two checks per selected
-qubit. QCEC compares the original circuit $U$ with $PUP$ for
-$P\in\{X_a,Z_a\}$, requiring exact equivalence. Quokka\# checks the
-probability of returning the selected qubit to zero in the computational
-and Hadamard bases, with absolute tolerance $10^{-12}$. All their
-individual obligations share the time and memory budget for the case.
-For mixed clean/dirty configurations, Quokka\# fixes the clean wires
-at both input and output. QCEC checks invariance of the clean-zero
-subspace followed by Pauli conjugations controlled on that subspace.
-
-\paragraph{Parameterized benchmarks.}
-We prepare eleven verification configurations using the original WTT
-circuit families from the AutoQ-Para artifact accompanying the POPL~2026
-work~\cite{swta}. These cover Bernstein--Vazirani, Grover search, addition,
-quantum error correction, and Heisenberg evolution. The selected roles
-include genuine workspace, phase wires and intended circuit outputs.
-We independently verify the clean property and the dirty property using
-the two register-wide checks, with the circuit width kept symbolic.
-
-\paragraph{Measurement protocol.}
-The experiments use an Apple M6 machine with 12 logical CPUs and
-24~GiB of memory. The fixed-width AutoQ timings use a release build.
-The wall-clock budget is 180 seconds per case and method for the CAV
-and synthetic benchmarks and 600 seconds for the AutoQ Grover scaling
-benchmark. We enforce a sampled process-group RSS limit of 12~GiB.
-The budget covers all obligations of a method, including process
-startup, circuit and specification construction, wrapper construction
-and execution, and entailment. We report the median of the completed
-repetitions. The 33 multi-target AutoQ configurations have three runs
-per method. The native Grover scaling experiment uses one run per size and method.
-For the external baselines, fast completed checks are repeated up to
-three times and longer checks are measured once. Each external baseline
-stops the native Grover sweep at its first timeout or memory limit;
-subsequent sizes are recorded as NR (not run). The original AutoQ and
-single-target runs are sequential. Additional baseline measurements use
-one serial QCEC and one Quokka\# stream concurrently. We reuse measured
-CAV baseline results when the input circuit hash, ordered target list,
-tool versions and resource limits match. We report timeout, memory-limit,
-and unsupported-operation outcomes separately from safety verdicts.
-
-For profiling, we record SWTA states and transitions, setup time,
-execution time and entailment time; when profiling wrapper stages, we
-also measure the prefix and suffix separately. The parameterized
-measurements are medians of three sequential runs and use the symbolic
-WTT execution and the general cyclic inclusion checker. Their execution
-and entailment times are reported separately, along with the SWTA
-sizes before and after the WTT execution.
+Each fixed-width attempt shares a 12~GiB sampled RSS limit and a
+180-second deadline across all obligations (600 seconds for AutoQ
+Grover). We report end-to-end wall times including wrappers, with medians
+of up to three repetitions for ordinary cases and one run per scaling
+instance. External scaling sweeps stop at their first resource limit.
+We reuse matching archived CAV measurements, with identical inputs,
+targets, tool versions and limits. The additional baseline tool streams
+run concurrently. Symbolic timings are medians of three sequential
+runs, reporting WTT execution and entailment separately. We record
+SWTA sizes and profile the verification stages and Grover iterations.
 
 \subsection{Research questions}
 
