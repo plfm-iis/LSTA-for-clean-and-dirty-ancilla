@@ -1,5 +1,3 @@
-\section{Experimental Evaluation}\label{sec:evaluation}
-
 \subsection{Experimental setup}
 
 We evaluate the implementation described in \cref{sec:implementation}
@@ -116,6 +114,151 @@ Can our SWTA method establish clean and dirty ancilla safety for
 unbounded-width circuit families, and what are the resulting symbolic
 SWTA sizes and execution and entailment costs?
 \end{description}
+
+\subsection{Multiple dirty ancillas (RQ2)}
+
+Tables~\ref{tab:multi-cav} and~\ref{tab:multi-synthetic} compare the
+three AutoQ methods with QCEC and Quokka\# on the 33 multi-target
+configurations. Here $n$ is the total circuit width, $m$ is the number
+of selected dirty ancillas, and $c$ is the number of separately
+selected clean ancillas. S means that the requested ancilla-safety
+property holds; P denotes an expected phase error. In the phase-leak
+variants, one of the $m$ dirty targets is clean-safe but dirty-unsafe.
+The other $m-1$ targets are dirty-safe on the clean-zero subspace.
+A numeric entry reports an end-to-end time in seconds for a completed
+check agreeing with the expected verdict. TO and MO denote timeout
+and memory limit, respectively. NR indicates that no completed
+measurement or resource-limit outcome is recorded for that entry.
+
+All three AutoQ methods return the expected verdict on every one of
+the 33 configurations in all three repetitions (297 attempts).
+The two-entailment method completes faster than the $2m$ method on every
+configuration, with a median speedup of approximately $3.72$. The
+single-entailment method is faster on many MCX and adder instances,
+whereas Two is faster on all twelve synthetic cases. On the CAV
+19-qubit Grover circuit with eight dirty ancillas, the two-entailment
+method takes 0.1905 seconds, compared with 2.3574 seconds for Single
+and 1.5265 seconds for $2m$. The completed QCEC and Quokka\# checks
+also agree with the expected verdicts.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}lrrrrrrrrl@{}}
+\caption{CAV~2026 multi-target circuits. End-to-end time (s).}\label{tab:multi-cav}\\
+\toprule
+Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+\midrule
+\endfirsthead
+\toprule
+Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+MCX & 199 & 2 & 0 & 0.0188 & 0.0310 & 0.0569 & 0.2610 & 0.3328 & S \\
+MCX & 199 & 4 & 0 & 0.0202 & 0.0311 & 0.1091 & 0.3761 & 0.5666 & S \\
+MCX & 199 & 8 & 0 & 0.0600 & 0.0314 & 0.2141 & 0.6244 & 1.0389 & S \\
+MCX & 999 & 2 & 0 & 0.2518 & 0.4915 & 0.9736 & 6.5671 & 5.2721 & S \\
+MCX & 999 & 4 & 0 & 0.2517 & 0.4832 & 1.8800 & 13.3048 & 9.0341 & S \\
+MCX & 999 & 8 & 0 & 0.3063 & 0.4763 & 3.8013 & 26.1936 & 16.5731 & S \\
+Adder & 599 & 2 & 0 & 0.1722 & 0.3310 & 0.6495 & 4.6019 & 2.1723 & S \\
+Adder & 599 & 4 & 0 & 0.1775 & 0.3253 & 1.2714 & 9.1836 & 4.2693 & S \\
+Adder & 599 & 8 & 0 & 0.2377 & 0.3266 & 2.5446 & 18.1588 & 8.5465 & S \\
+Adder & 1499 & 2 & 0 & 0.9863 & 1.9349 & 3.8838 & 52.5443 & 11.7553 & S \\
+Adder & 1499 & 4 & 0 & 1.0108 & 1.9125 & 7.6599 & 105.2632 & 23.4263 & S \\
+Adder & 1499 & 8 & 0 & 1.1019 & 1.9468 & 15.2328 & TO & 46.8831 & S \\
+Grover & 7 & 2 & 0 & 0.0052 & 0.0065 & 0.0092 & 0.1584 & 4.8096 & S \\
+Grover & 11 & 2 & 0 & 0.0118 & 0.0166 & 0.0282 & 0.1837 & TO & S \\
+Grover & 11 & 4 & 0 & 0.0165 & 0.0165 & 0.0510 & 0.2173 & TO & S \\
+Grover & 19 & 2 & 0 & 0.1144 & 0.1993 & 0.3853 & 0.6234 & TO & S \\
+Grover & 19 & 4 & 0 & 0.1606 & 0.1995 & 0.7723 & 1.0939 & TO & S \\
+Grover & 19 & 8 & 0 & 2.3574 & 0.1905 & 1.5265 & 2.0128 & TO & S \\
+Grover (r1) & 99 & 2 & 0 & 0.0365 & 0.0652 & 0.1261 & TO & NR & S \\
+Grover (r1) & 99 & 4 & 0 & 0.0391 & 0.0655 & 0.2438 & TO & NR & S \\
+Grover (r1) & 99 & 8 & 0 & 0.1618 & 0.0652 & 0.4796 & TO & NR & S \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}lrrrrrrrrl@{}}
+\caption{Synthetic multi-target circuits. End-to-end time (s).}\label{tab:multi-synthetic}\\
+\toprule
+Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+\midrule
+\endfirsthead
+\toprule
+Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Identity & 8 & 8 & 0 & 0.0040 & 0.0034 & 0.0048 & 0.1379 & 0.0994 & S \\
+Identity & 16 & 16 & 0 & 0.0054 & 0.0038 & 0.0089 & 0.1686 & 0.1521 & S \\
+Identity & 32 & 32 & 0 & 0.0112 & 0.0040 & 0.0237 & 0.1710 & 0.2775 & S \\
+Identity & 48 & 48 & 0 & 0.0236 & 0.0048 & 0.0476 & 0.1763 & 0.3562 & S \\
+Borrowed MCX & 12 & 4 & 1 & 0.0043 & 0.0040 & 0.0063 & 0.1419 & 0.0903 & S \\
+Borrowed MCX & 20 & 8 & 1 & 0.0085 & 0.0050 & 0.0144 & 0.1736 & 0.1779 & S \\
+Borrowed MCX & 28 & 12 & 1 & 0.0127 & 0.0058 & 0.0302 & 0.1950 & 0.2778 & S \\
+Borrowed MCX & 36 & 16 & 1 & 0.0180 & 0.0070 & 0.0526 & 0.2501 & 0.3947 & S \\
+Phase leak & 12 & 4 & 1 & 0.0042 & 0.0040 & 0.0064 & 0.1421 & 0.0943 & P \\
+Phase leak & 20 & 8 & 1 & 0.0082 & 0.0048 & 0.0146 & 0.1702 & 0.1835 & P \\
+Phase leak & 28 & 12 & 1 & 0.0129 & 0.0061 & 0.0295 & 0.1972 & 0.2877 & P \\
+Phase leak & 36 & 16 & 1 & 0.0180 & 0.0069 & 0.0525 & 0.2462 & 0.3893 & P \\
+\end{longtable}
+\endgroup
+
+\subsection{Scaling on AutoQ Grover circuits (RQ2 and RQ3)}
+
+Table~\ref{tab:multi-grover} shows the scaling experiment with every
+work wire selected as a dirty ancilla. The two-entailment method
+completes all fourteen AutoQ cases. For the 31-qubit instance with
+14 dirty ancillas, it takes 31.8784 seconds, compared with 406.6460
+and 450.6387 seconds for Single and $2m$, respectively. For the largest
+33-qubit case, Two finishes in 86.1655 seconds; Single and $2m$ reach
+the 600-second limit during gate execution. The latter completes 13
+of its 30 obligations. QCEC and Quokka\# each stop the increasing-size
+sweep at their first resource limit, with the remaining sizes marked NR.
+
+The two checks on the largest case spend 43.489 and 42.099 seconds in
+circuit execution, while their entailments take 1.377 and 1.313
+milliseconds. The final SWTAs have 189 states each, with 344 and
+270 transitions, respectively. Thus the main cost of these checks is
+circuit execution, even at the largest completed AutoQ instance.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}lrrrrrrrrl@{}}
+\caption{AutoQ Grover scaling circuits. End-to-end time (s).}\label{tab:multi-grover}\\
+\toprule
+Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+\midrule
+\endfirsthead
+\toprule
+Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Grover/04 & 7 & 2 & 0 & 0.0064 & 0.0064 & 0.0092 & 0.1714 & NR & S \\
+Grover/05 & 9 & 3 & 0 & 0.0140 & 0.0114 & 0.0269 & 0.2030 & NR & S \\
+Grover/06 & 11 & 4 & 0 & 0.0339 & 0.0210 & 0.0750 & 0.3425 & NR & S \\
+Grover/07 & 13 & 5 & 0 & 0.0795 & 0.0382 & 0.1915 & 0.5794 & NR & S \\
+Grover/08 & 15 & 6 & 0 & 0.1773 & 0.0754 & 0.4730 & 1.2269 & NR & S \\
+Grover/09 & 17 & 7 & 0 & 0.4147 & 0.1489 & 1.1245 & 6.7972 & NR & S \\
+Grover/10 & 19 & 8 & 0 & 1.0429 & 0.3045 & 2.6992 & 64.6444 & NR & S \\
+Grover/11 & 21 & 9 & 0 & 2.6209 & 0.5893 & 5.8311 & 225.5513 & NR & S \\
+Grover/12 & 23 & 10 & 0 & 6.8549 & 1.1609 & 12.9305 & NR & NR & S \\
+Grover/13 & 25 & 11 & 0 & 18.1879 & 2.4615 & 29.3764 & NR & NR & S \\
+Grover/14 & 27 & 12 & 0 & 51.0361 & 5.1980 & 67.0274 & NR & NR & S \\
+Grover/15 & 29 & 13 & 0 & 147.2099 & 12.6160 & 169.4513 & NR & NR & S \\
+Grover/16 & 31 & 14 & 0 & 406.6460 & 31.8784 & 450.6387 & NR & NR & S \\
+Grover/17 & 33 & 15 & 0 & TO & 86.1655 & TO & NR & NR & S \\
+\end{longtable}
+\endgroup
 
 \subsection{Parameterized ancilla-safety verification}
 
