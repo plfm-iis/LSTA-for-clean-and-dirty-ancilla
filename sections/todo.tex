@@ -1,0 +1,68 @@
+\section*{TODO}
+\subsection{Problem statement}
+Motivate the dirty ancilla safety problem. We need to decide whether to cover more forms of it. For instance, if your only goal is composability, then a check
+\[
+    U(\lvert\psi\rangle_D \otimes \lvert a\rangle_A) 
+    = V\lvert\psi\rangle_D \otimes W\lvert a\rangle_A
+\]
+i.e. $U = (V \otimes W)$ for some arbitrary $W$, is sufficient. This might be a more general notion than requiring identity on the ancilla, but it is not clear (to me) whether it is more or less difficult to check. It is also not clear (to me) whether it is more or less useful in practice.
+\subsection{Implementation Details}
+Describing how we implement these checks in AutoQ may be interesting to some readers. We need to decide on a verbosity level.
+\subsection{Experiments}
+We need to actually implement the checks in AutoQ and test whether they work as intended. We may need to profile the check and try to optimise a bit.
+
+\subsection{Related work on the single-check construction}
+\begin{itemize}
+  \item Li et al.\ give the $\lvert0\rangle,\lvert+\rangle$ criterion
+  for one dirty qubit and reduce safety for $m$ dirty qubits to $2m$
+  local Pauli commutation checks (Lemma~5 and Theorem~4.1 of the
+  preprint)~\cite{li2026ancilla}. Our construction
+  uses two commutation conditions on the entire dirty register.
+
+  \item LaBorde and Wilde's Fig.~2 uses a control register to
+  superpose group conjugations of a single unitary evolution on a
+  maximally mixed input. The QFT prepares a uniform control state,
+  and the inverse QFT maps its uniform component to zero for the
+  acceptance measurement~\cite{laborde2022hamiltonian}. In our
+  circuit, Hadamards serve the same preparation and recombination
+  roles for the four branches $I,R_A,P_A,I$. One exact SWTA entailment
+  proves that the selector returns to zero for every computational-basis
+  input precisely when the original circuit is dirty-safe.
+
+  \item Austin et al.\ describe representations of the finite
+  lamplighter group in Section~2.1. The representation indexed by a
+  singleton gives a cyclic shift and a sign flip on one coordinate,
+  which agree with $P_A$ and $R_A$ up to indexing and shift
+  direction~\cite{austin2010lamplighter}.
+
+  \item Reich et al.\ use a nondegenerate observable and a rank-one
+  projector whose defining vector overlaps every eigenvector of the
+  observable to characterize a unitary up to global
+  phase~\cite{reich2013gate}. Here $P_A$ has a simple Fourier spectrum,
+  and $\lvert0^m\rangle$ overlaps every Fourier eigenvector.
+  Commutation with $R_A$ is equivalent to commutation with the
+  projector onto $\lvert0^m\rangle$.
+
+  \item Su et al.'s Theorem~6.1 characterizes safe uncomputation of a
+  borrowed qubit through preservation of a Bell pair with an
+  untouched reference~\cite{dirty}. Extending this idea to the whole
+  dirty register gives a one-entailment baseline with one reference
+  qubit per dirty qubit. The selector construction uses two extra
+  qubits for any register size.
+
+  \item Chen et al.'s Algorithm~1 and Lemma~15 identify the probability
+  of a nonidentity Pauli outcome on a specified subset in a Bell-basis
+  test with the unitary's influence on that subset. The test uses one
+  application of the unitary, and the probability vanishes exactly
+  when the unitary acts as the identity on the subset~\cite{chen2023juntas}.
+
+  \item Zanardi uses controlled conjugations to symmetrize
+  evolutions~\cite{zanardi1999symmetrizing}. Gonzales et al.\ combine
+  multiple controlled checks around one execution of a circuit and
+  postselect on the check outcomes for error mitigation~\cite{gonzales-pcs}.
+
+  \item The direct implementation of $P_A$ specializes the SWTA
+  transducer product to the two-state binary adding machine.
+  The transducer product and the adding machine are described by
+  Abdulla et al.\ and Grigorchuk et al., respectively~\cite{swta,grigorchuk2022automatic}.
+\end{itemize}

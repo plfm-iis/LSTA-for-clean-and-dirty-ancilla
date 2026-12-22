@@ -1,0 +1,171 @@
+\subsection{A single entailment for dirty-ancilla safety}
+\label{sec:dirty-selectors}
+
+Let $U$ be a unitary on a data register $D$ and a register $A$ of
+$m\geq 1$ dirty ancillas. We want to determine whether $U=V\otimes I_A$
+for some unitary $V$ on $D$. We adapt the multilayer check sandwich of
+Gonzales et al.~\cite{gonzales-pcs}, which places
+controlled checks before and after a single application of $U$ and
+postselects on all check qubits returning to zero to mitigate noise.
+We use the same interference mechanism to compare $U$ with its
+conjugates under two fixed operations on $A$. Instead of postselecting,
+we use one SWTA entailment to prove that the selector returns to zero
+on every computational-basis input.
+
+The circuit compares a reference branch with two branches controlled by
+a two-qubit selector $S$: one uses a reflection $R_A$ that negates the
+all-zero ancilla component, and the other uses a cyclic shift $P_A$
+of the ancilla basis labels. A single check tests whether $U$ commutes
+with both operations acting on $A$. Commutation with the reflection
+ensures that $U$ returns zero-ancilla inputs to zero; commutation with
+the shift extends the same data operation to every ancilla basis label.
+By linearity, this gives $U=V\otimes I_A$ on all inputs.
+
+\paragraph{Constructing R.} The reflection $R_A$ flips the amplitude of the all-zero ancilla state. It is defined as $R_A = I_A - 2\lvert0^m\rangle\langle0^m\rvert$. Write $\widehat R=I_D\otimes R_A$ for the reflection on $DA$.
+
+That $U$ commutes with $\widehat R$, guarantees that $U$ preserves the zero-label subspace and its orthogonal complement. In particular, it does not rule out a phase that depends on the dirty label. With one dirty qubit and no data qubits, $U=Z$ commutes with $\widehat R$ because both are diagonal. The two computations therefore agree on every input, although $Z\lvert+\rangle=\lvert-\rangle$.
+
+\paragraph{Constructing P.}
+To detect the phase flip missed by the reflection, we use a cyclic
+permutation $P_A$ of the dirty basis states. We number the basis states from $\lvert0^m\rangle$ to $\lvert1^m\rangle$ in MSB-first order, and define
+\[ 
+  P_A\lvert a\rangle = \lvert(a+1)\bmod 2^m\rangle .
+\]
+Write $\widehat P=I_D\otimes P_A$.
+
+Comparing the results of applying $Z$ and $P_A^\dagger Z P_A$ on input $\lvert0\rangle$, we have
+\[
+  Z\lvert0\rangle=\lvert0\rangle,
+  \qquad
+  P_A^\dagger Z P_A\lvert0\rangle=-\lvert0\rangle .
+\]
+This comparison distinguishes $Z$: the output dirty label is the
+same in both branches, but only the shifted branch acquires a minus sign.
+
+\paragraph{Preparing the selector.}
+The selector qubits are initialised to $\lvert00\rangle$. The first step is to apply Hadamard gates to put them in an equal superposition of the four basis states: $\lvert++\rangle$. We preserve the selector branches $\lvert00\rangle$ and $\lvert11\rangle$ as references, and use the other to control the reflection and shift operations.
+
+\paragraph{Combining the comparisons.}
+To perform the comparisons with a single occurrence of $U$, assign the reflection to selector label $01$, the shift to $10$, and the identity to both remaining labels:
+\[
+\begin{aligned}
+ W={}&I_{DA}\otimes\lvert00\rangle\langle00\rvert
+       +\widehat R\otimes\lvert01\rangle\langle01\rvert\\
+    &+\widehat P\otimes\lvert10\rangle\langle10\rvert
+       +I_{DA}\otimes\lvert11\rangle\langle11\rvert .
+\end{aligned}
+\]
+With $Q=I_{DA}\otimes(H\otimes H)$, the wrapped circuit is
+\begin{equation}
+ C=Q^\dagger W^\dagger(U\otimes I_S)WQ .
+ \label{eq:selector-wrapper}
+\end{equation}
+\paragraph{Verification by one entailment.}
+The input language is
+\[
+  \mathcal I_S
+    =\{\,\lvert d,a\rangle_{DA}\otimes\lvert00\rangle_S
+         : d \text{ and } a \text{ are computational basis labels}\,\}.
+\]
+Construct a SWTA for $\mathcal I_S$ and use the exact gate
+transformers to obtain $C(\mathcal I_S)$. We apply the controlled shift
+and its inverse directly to the SWTA, as described in
+\cref{sec:implementation}. Check the entailment
+\begin{equation}
+  C(\mathcal I_S)
+    \subseteq
+    \{\,\lvert\chi\rangle_{DA}\otimes\lvert00\rangle_S
+          : \lvert\chi\rangle_{DA}\text{ is arbitrary}\,\}.
+  \label{eq:selector-entailment}
+\end{equation}
+Use the pattern in~\eqref{eq:clean-pattern} with the two selector
+positions as the clean bits. For each basis label, the pattern allows
+any amplitude if its selector bits are $00$ and requires zero
+otherwise.
+
+\paragraph{Correctness.}
+We show that~\eqref{eq:selector-entailment} holds if and
+only if $U=V\otimes I_A$ for some unitary $V$ on $D$.
+For $\lvert x\rangle_{DA}=\lvert d,a\rangle_{DA}$ and the selector
+initialised to $\lvert00\rangle_S$, the state immediately before the
+final Hadamards is
+\[
+\begin{aligned}
+ \tfrac12\bigl(
+    &U\lvert x\rangle\otimes\lvert00\rangle
+     +\widehat R^\dagger U\widehat R\lvert x\rangle\otimes\lvert01\rangle\\
+    &+\widehat P^\dagger U\widehat P\lvert x\rangle\otimes\lvert10\rangle
+     +U\lvert x\rangle\otimes\lvert11\rangle\bigr).
+\end{aligned}
+\]
+The final Hadamards act only on $S$, so
+\[
+  Q^\dagger(\lvert\chi\rangle_{DA}\otimes\lvert++\rangle_S)
+    =\lvert\chi\rangle_{DA}\otimes\lvert00\rangle_S.
+\]
+Since $Q^\dagger$ is invertible, the left-hand input is the only state
+that produces this output for a given $\lvert\chi\rangle_{DA}$. Thus
+$S$ returns to $\lvert00\rangle_S$ if and only if the state before the
+final Hadamards factors as
+$\lvert\chi\rangle_{DA}\otimes\lvert++\rangle_S$ for some
+$\lvert\chi\rangle_{DA}$.
+Since $\lvert++\rangle_S$ has coefficient $\tfrac12$ at each selector
+label, this is equivalent to all four branch vectors agreeing:
+\[
+  U\lvert x\rangle
+  =\widehat R^\dagger U\widehat R\lvert x\rangle
+  =\widehat P^\dagger U\widehat P\lvert x\rangle.
+\]
+The tested $\lvert x\rangle$ form a basis of $DA$, so equality on all
+of them is equivalent to equality of the three operators. Since
+$\widehat R$ and $\widehat P$ are unitary, the entailment therefore
+holds exactly when $U$ commutes with both.
+
+Write $\widehat R=I_{DA}-2R_0$, where
+$R_0=I_D\otimes\lvert0^m\rangle\langle0^m\rvert$ keeps only the
+component with $A$ equal to $\lvert0^m\rangle$. Since $U$ commutes with $\widehat R$, it also commutes with $R_0$. On a zero-ancilla input, applying $R_0$ before $U$ has no effect. By commutation, applying $R_0$ after $U$ has no effect either, so the output still has $A$ equal to zero:
+\[
+  U(\lvert\psi\rangle_D\otimes\lvert0^m\rangle_A)
+    =V\lvert\psi\rangle_D\otimes\lvert0^m\rangle_A
+\]
+for every $\lvert\psi\rangle_D$, with $V$ the induced linear operator
+on $D$. Unitarity of $V$ follows from unitarity of $U$.
+
+Applying $\widehat P$ a total of $a$ times leaves $D$
+unchanged and takes $A$ from $\lvert0^m\rangle_A$ to $\lvert a\rangle_A$. Since $U$ commutes with $\widehat P$, it also commutes with $\widehat P^a$, so we can shift after applying $U$ instead:
+\[
+\begin{aligned}
+  U(\lvert\psi\rangle\otimes\lvert a\rangle)
+    &= U\widehat P^a(\lvert\psi\rangle\otimes\lvert0^m\rangle)\\
+    &= \widehat P^a U(\lvert\psi\rangle\otimes\lvert0^m\rangle)\\
+    &= (V\lvert\psi\rangle)\otimes\lvert a\rangle.
+\end{aligned}
+\]
+The same $V$ works for every $a$ because the final shift $\widehat P^a$
+changes only the ancilla label, leaving the data output
+$V\lvert\psi\rangle$ unchanged. By linearity, $U=V\otimes I_A$ on all inputs.
+
+For the reverse direction, suppose $U$ is dirty-ancilla safe, so
+$U\otimes I_S=V\otimes I_{AS}$ acts only on $D$. Both $W$ and $Q$
+act only on $AS$, so they commute with $U\otimes I_S$. Hence
+\[
+  C=(WQ)^\dagger(U\otimes I_S)(WQ)=U\otimes I_S.
+\]
+Thus $C$ leaves the selector in $\lvert00\rangle_S$ on every tested
+input, and the entailment holds.
+
+
+\paragraph{Mixed clean and dirty ancillas.}
+Also fix the clean input bits to zero and require both the selector
+and the clean bits to be zero on output. The reflection and shift act
+only on the dirty register and therefore preserve the subspace
+defined by clean input bits equal to zero. On that subspace, selector
+restoration gives the same branch equalities as above, and clean
+restoration ensures that the common output stays in the subspace.
+Consequently the restriction of $U$ is a unitary on this subspace:
+it is an isometry from a finite-dimensional space to itself.
+Identifying that space with $\mathcal H_D\otimes\mathcal H_A$ gives
+the preceding commutation argument and hence mixed safety. In the
+other direction, mixed safety gives a restriction of the form
+$V\otimes I_A$, so the wrapper restores the selector and the clean
+outputs for every tested input.

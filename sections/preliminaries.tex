@@ -1,0 +1,112 @@
+\section{Preliminaries}
+
+
+\subsection{Synchronized weighted tree automata}
+
+Fix a qubit order for $N$ qubits. A synchronized weighted tree
+automaton (SWTA) associates a vector with a synchronized sequence of
+choices\cite{swta}. Here we verify one fixed-width circuit at a time:
+every amplitude path reads exactly $N$ qubit bits, one at each level
+in the chosen order. We use AutoQ's bounded SWTA backend, in which
+states are layered by depth and each branch has at most one weighted
+successor. The latter is a restriction of the backend, not a
+consequence of fixing the width. General SWTAs can use linear
+combinations of successors and can describe families at unbounded
+depth. In our fragment, a state at depth $i-1$ has rules of the form
+\[
+ q\xrightarrow{C} x_i(w_0 q_0,w_1 q_1),
+\]
+where $C$ is a finite set of colors, $q_0,q_1$ are states at depth $i$,
+and $w_0,w_1$ are complex weights. At depth $N$, a rule
+$q\xrightarrow{C} a$ supplies a terminal coefficient $a$.
+Rules from the same state have disjoint color sets.
+
+Fix a root and a word $\sigma=(\sigma_1,\ldots,\sigma_{N+1})$.
+Every node at depth $i-1$ uses its rule containing $\sigma_i$. The word is
+admitted from the root if these rules exist throughout the tree,
+including at the leaves. For such a word, the coefficient of
+$\lvert b_1\cdots b_N\rangle$ is the product
+of the $N$ edge weights along the path $b_1\cdots b_N$ and the
+terminal coefficient at its leaf. The automaton thus describes a
+family of vectors indexed by the admitted root-word pairs.
+Admissibility is structural: a zero weight does not remove a
+requirement to synchronize a color. We use exact zero tests; in
+AutoQ, the weights for the gates considered here lie in
+$\mathbb Q(e^{i\pi/4})$.
+
+\subsection{Clean and dirty ancillas}
+
+Let $D$ be an $n$-qubit data register, $A$ an $m$-qubit ancilla register,
+and $U$ a unitary on $\mathcal H_D\otimes\mathcal H_A$.
+An ancilla provides temporary workspace, but should not affect the output, nor be considered part of it. 
+%
+We define the conditions required for safe reuse as follows\cite{gidney,dirty}.
+%
+\begin{definition}[Clean-ancilla safety]
+The ancilla register $A$ starts in $\lvert0^m\rangle_A$ and must return
+to $\lvert0^m\rangle_A$ for every data input.
+Formally, $U$ satisfies clean-ancilla safety if there exists a unitary $V$
+on $\mathcal H_D$ such that, for every state $\lvert\psi\rangle_D$,
+\begin{equation}\label{eq:clean-safety}
+ U(\lvert\psi\rangle_D\otimes\lvert0^m\rangle_A)
+ =V\lvert\psi\rangle_D\otimes\lvert0^m\rangle_A.
+\end{equation}
+\end{definition}
+
+\begin{definition}[Dirty-ancilla safety]
+The ancilla register $A$ starts in an arbitrary unknown state
+$\lvert\phi\rangle_A$ and must return to the same state.
+Formally, $U$ satisfies dirty-ancilla safety if there exists a unitary $V$
+on $\mathcal H_D$ such that, for every pair of states
+$\lvert\psi\rangle_D$ and $\lvert\phi\rangle_A$,
+\begin{equation}\label{eq:dirty-safety}
+ U(\lvert\psi\rangle_D\otimes\lvert\phi\rangle_A)
+ =V\lvert\psi\rangle_D\otimes\lvert\phi\rangle_A.
+\end{equation}
+The same $V$ must work for all inputs and ancilla values; in particular, it cannot depend on
+$\lvert\phi\rangle_A$.
+\end{definition}
+
+By linearity, the dirty-ancilla condition also covers inputs in which
+the ancilla is entangled with other registers, including an untouched
+external system.
+
+Restoring only the basis values of $A$ is insufficient:
+$I_D\otimes Z_A$ leaves those values unchanged but maps
+$\lvert+\rangle_A$ to $\lvert-\rangle_A$.
+Dirty-ancilla safety implies clean-ancilla safety, whereas the converse
+fails by this example.
+%
+If a target operation is specified, its correctness is a separate
+requirement on $V$ and is not considered in this work.
+
+\subsection{Mixed clean/dirty ancilla safety}
+
+We now allow clean and dirty ancillas in the same circuit.
+Let $D$ be the data register, $C$ a $c$-qubit clean ancilla register,
+and $B$ a dirty ancilla register. The register $C$ is initialized to
+$\lvert0^c\rangle_C$, independently of the remaining system.
+
+\begin{definition}[Mixed-ancilla safety]
+A unitary $U$ on $\mathcal H_D\otimes\mathcal H_C\otimes\mathcal H_B$
+satisfies mixed-ancilla safety if there exists a unitary $V$ on
+$\mathcal H_D$ such that, for every data state $\lvert\psi\rangle_D$
+and dirty-ancilla state $\lvert\phi\rangle_B$,
+\begin{equation}\label{eq:mixed-safety}
+\begin{aligned}
+ &U(\lvert\psi\rangle_D\otimes\lvert0^c\rangle_C
+       \otimes\lvert\phi\rangle_B)\\
+ &\qquad=V\lvert\psi\rangle_D\otimes\lvert0^c\rangle_C
+       \otimes\lvert\phi\rangle_B.
+\end{aligned}
+\end{equation}
+The same $V$ must work for all inputs; in particular, it cannot depend
+on $\lvert\phi\rangle_B$.
+\end{definition}
+
+Thus the data may change, the clean ancillas return to zero, and the
+dirty ancillas return to their original state. By linearity, this
+condition also covers entanglement between $D$ and $B$, and with an
+untouched external system. When $B$ is empty, the definition reduces
+to clean-ancilla safety; when $C$ is empty, it reduces to
+dirty-ancilla safety.

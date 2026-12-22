@@ -1,0 +1,19 @@
+\section{Checking Dirty Ancillas in One Step}
+We now study how to verify dirty-ancilla safety using a single SWTA
+entailment.
+
+A first attempt is to use a SWTA with all computational-basis inputs and
+check, for each input color word, that the output is supported only on
+basis paths with the original dirty label. This amounts to using a
+color-dependent wildcard pattern.
+
+This does not establish dirty safety. The condition only requires that
+each subspace with a fixed dirty basis label be preserved. The induced
+data operation can still depend on that label, and a dirty superposition
+can become entangled with the data. For example, take $U=CX$ with the
+dirty ancilla as the control.
+\begin{align*}
+    CX(\lvert\varphi\rangle \otimes \lvert0\rangle) &= \lvert \varphi \rangle \otimes \lvert0\rangle\\
+    CX(\lvert\varphi\rangle \otimes \lvert1\rangle) &= X\lvert \varphi \rangle \otimes \lvert1\rangle\\
+\end{align*}
+Thus, this check does not guarantee dirty ancilla safety; we need a more sophisticated approach.

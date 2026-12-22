@@ -1,0 +1,73 @@
+\section{Implementation}\label{sec:implementation}
+
+\paragraph{Applying the cyclic shift directly.}
+The shift $P_A$ permutes amplitudes without changing their values.
+We implement it by rewriting the weighted SWTA transitions in one pass, without
+decomposing the increment into gates. Choose the two selector levels
+first, in the order used to read the label $10$, and place the levels of
+$A$ in least-to-most-significant order from root to leaf. Data levels can
+appear anywhere after the selectors, including between dirty-ancilla
+levels. This is a choice of tree order, not a change to the numeric
+labelling of $A$ or a circuit operation. All gate transformers and
+specifications use the same order.
+
+Use two copies $(q,0)$ and $(q,1)$ of each state $q$. The extra bit $c$
+is the outstanding carry for increment, or borrow for decrement. For
+the shift controlled on selector label $10$, start each root in copy
+$1$. At each selector level retain the carry only on the edge matching
+the corresponding bit of $10$. Thus at the first level of $A$, a carry
+of $1$ starts the increment exactly on paths with selector prefix $10$.
+For an unconditional shift, also start the roots in copy $1$, but treat
+selector levels as ordinary unchanged levels.
+
+For each internal transition $q\xrightarrow{C}x_i(w_0q_0,w_1q_1)$ and each
+$c\in\{0,1\}$, emit one transition with source $(q,c)$, label $x_i$,
+and the same choice set $C$. Send the original child $q_b$ together with its weight $w_b$ for
+$b\in\{0,1\}$ to output edge $b'$ in copy $c'$ according to
+\[
+(b',c')=
+\begin{cases}
+ (b,c[\,b=s_i\,]) & \text{at controlled selector level }i
+                         \text{ with required bit }s_i,\\
+ (b\oplus c,cb)     & \text{at a level of }A\text{ for }P_A,\\
+ (b\oplus c,c(1-b)) & \text{at a level of }A\text{ for }P_A^\dagger,\\
+ (b,c)              & \text{otherwise}.
+\end{cases}
+\]
+Here $[\,b=s_i\,]$ is $1$ if the bits match and $0$ otherwise. In
+particular, an outstanding carry or borrow swaps the children at a
+dirty-ancilla level. Copy every leaf transition to both copies of its
+source, leaving the terminal coefficient and choice set unchanged. Any carry or
+borrow left after the most significant bit is ignored, giving
+wraparound modulo $2^m$.
+
+\paragraph{Correctness and cost.}
+On each path the rewrite performs ordinary binary increment or
+decrement, or leaves the path unchanged if the selector does not
+match. For a fixed incoming $c$, the two input edges map bijectively to
+the two output edges. Thus an original run and its rewritten run use
+the same choice sets at each depth, up to permutation. Conversely, an
+output run can be mapped back by undoing these edge permutations and
+erasing the carry or borrow tags. This preserves the admitted color
+words. On corresponding basis paths the root weight, edge weights and
+terminal coefficient have the same product. Thus the rewrite moves
+each amplitude to the prescribed output basis label without changing it.
+
+In the gate decomposition, the multi-controlled X gates target dirty
+bits from most to least significant. The lower bits therefore still
+have their input values when they act as controls. On selector branch
+$10$ the bit at position $i$ is flipped exactly when every lower input
+bit is $1$, the same predicate computed by the carry recurrence above.
+Reversing the gate sequence gives the inverse permutation, which the
+borrow recurrence implements directly. Neither permutation adds phases.
+
+The structural construction introduces at most two versions of each
+state and rule, and its traversal is linear in the size of the
+description, excluding the cost of coefficient arithmetic and
+interning. AutoQ reuses the original state for carry zero, memoizes
+the carry-one rewrite and normalizes each result so that equivalent
+weighted subtrees can share a state. Any scale factored out by
+normalization is transferred to the incoming edge (or root) weight.
+The direct rewrite avoids the intermediate SWTAs of the decomposed
+shift; it need not make the final normalized SWTA smaller. AutoQ still
+implements the reflection using gates.

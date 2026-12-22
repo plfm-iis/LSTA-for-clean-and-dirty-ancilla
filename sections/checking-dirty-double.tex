@@ -1,0 +1,69 @@
+\section{Checking Dirty Ancillas with Two Entailments}
+\label{sec:dirty-double}
+
+Let $U$ be a unitary on the data register $D$ and the register $A$ of
+$m\geq 1$ dirty ancillas. The two checks use the entire register $A$.
+
+\begin{enumerate}
+ \item \textbf{Preserve the dirty basis label.}
+ Run $U$ on all computational-basis inputs $\lvert d,a\rangle_{DA}$.
+ For each input color word, use a pattern that allows arbitrary
+ amplitudes at output labels whose dirty part is the input label $a$
+ and requires zero amplitudes everywhere else.
+ \item \textbf{Preserve the uniform superposition.}
+ Write $Q=I_D\otimes H^{\otimes m}$ and
+ $\lvert s\rangle_A=\lvert+\rangle^{\otimes m}$.
+ Apply the clean-ancilla check of \cref{sec:checking-clean} to
+ $Q^\dagger UQ$, with all qubits in $A$ fixed to zero at input and
+ required to be zero at output. Since
+ $Q(\lvert\psi\rangle_D\otimes\lvert0^m\rangle_A)
+   =\lvert\psi\rangle_D\otimes\lvert s\rangle_A$,
+ this tests whether $U$ preserves the subspace
+ $\mathcal H_D\otimes\operatorname{span}\{\lvert s\rangle_A\}$.
+\end{enumerate}
+
+\begin{theorem}
+With exact SWTA circuit transformations and amplitude zero testing,
+both entailments hold if and only if $U$ satisfies
+dirty-ancilla safety~\eqref{eq:dirty-safety}.
+\end{theorem}
+\begin{proof}
+Suppose both checks pass. The first check preserves the right-hand
+tensor factor for each dirty basis label $a$. By linearity over the
+data basis, it defines a linear operator $V_a$ on $D$ such that
+\[
+ U(\lvert\psi\rangle_D\otimes\lvert a\rangle_A)
+   =(V_a\lvert\psi\rangle_D)\otimes\lvert a\rangle_A
+\]
+for every data vector $\lvert\psi\rangle_D$. The restriction of $U$
+to inputs with dirty label $a$ preserves inner products, so $V_a$ is
+an isometry on the finite-dimensional data space and hence unitary.
+
+Fix a data vector $\lvert\psi\rangle_D$. In the second check, the
+output of $Q^\dagger UQ$ on
+$\lvert\psi\rangle_D\otimes\lvert0^m\rangle_A$ lies entirely in the
+zero-ancilla subspace. It thus has the form
+$\lvert\chi\rangle_D\otimes\lvert0^m\rangle_A$ for a single data vector
+$\lvert\chi\rangle_D$. Undoing the final $Q^\dagger$ gives
+$U(\lvert\psi\rangle_D\otimes\lvert s\rangle_A)
+  =\lvert\chi\rangle_D\otimes\lvert s\rangle_A$.
+Expanding $\lvert s\rangle_A$ on both sides and using the first check,
+we obtain
+\[
+ 2^{-m/2}\sum_a (V_a\lvert\psi\rangle_D)\otimes\lvert a\rangle_A
+ =
+ 2^{-m/2}\sum_a \lvert\chi\rangle_D\otimes\lvert a\rangle_A .
+\]
+Taking the component at each $\lvert a\rangle_A$ gives
+$V_a\lvert\psi\rangle_D=\lvert\chi\rangle_D$ for every $a$.
+The vector $\lvert\chi\rangle_D$ can depend on $\lvert\psi\rangle_D$.
+For each fixed $\lvert\psi\rangle_D$, it is the same at every dirty
+label, so the second check makes the left-hand tensor factor
+independent of $a$. Since $\lvert\psi\rangle_D$ was arbitrary, all
+$V_a$ equal one unitary $V$. Linearity on the dirty basis then gives
+$U=V\otimes I_A$.
+
+Conversely, if $U=V\otimes I_A$, it preserves every dirty basis label
+and the uniform superposition, so both checks pass.
+\qed
+\end{proof}

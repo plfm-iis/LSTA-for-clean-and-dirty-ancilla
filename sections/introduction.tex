@@ -1,0 +1,49 @@
+\section{Introduction}
+
+Quantum circuits use ancillas as temporary workspace. A clean ancilla
+starts in a known zero state; a dirty ancilla may be borrowed in an
+unknown state, possibly entangled with other qubits. Returning a dirty
+ancilla's computational-basis value is not enough: a phase conditional
+on that value can change a superposition even when no bit flips.
+%
+Moreover, for a circuit to be considered clean-safe, it is sufficient to check that $U$ returns the ancilla register to zero for all inputs on the data qubits. For dirty ancillas, however, this is not sufficient. Dirty safety also requires that the operation applied to the data qubits do not depend on the input ancilla state. Checking only the basis states does not provide this guarantee.
+%
+We use synchronized weighted tree automata (SWTAs)~\cite{swta} to check ancilla safety. An SWTA represents a family of states. A synchronized
+color word selects an input, and products of weights along tree paths
+give the amplitudes.
+%
+We implement and evaluate three approaches to checking ancilla safety.
+%
+The first builds on previous work that show that dirty-safety can be reduced to checking that the circuit commutes with $Z_a$ and $X_a$ for each ancilla qubit $a$\cite{li2026ancilla}. For this, they show that it is sufficient to check that the the circuit, for every data input, preserves the value of each ancilla for two non-orthogonal linearly independent states, for instance $\lvert0\rangle$ and $\lvert+\rangle$.
+%
+An equivalent formulation for dirty-safety is that a unitary $U$ of a circuit, with data qubits $D$ and dirty register $A$, satisfies $U = V_D \otimes I_A$ for some unitary $V_D$.
+%
+%
+Work on quantum gate characterization shows how to choose two
+operators so that any unitary commuting with both acts as the
+identity up to a global phase~\cite{reich2013gate}. The first
+commutation condition rules out mixing between basis states, and
+the second forces the same phase on every basis state.
+%
+Next, we consider a matrix representation of the finite lamplighter group. It uses two
+simple operations on vectors: one cycles the coordinates, and the
+other changes the sign of a single
+coordinate\cite{austin2010lamplighter}.
+%
+Together, they satisfy the requirements as presented in\cite{reich2013gate}. We use this pair to obtain two commutation conditions that together guarantee dirty-ancilla safety.
+%
+%
+We check for commutativity in two ways that constitute the second and third approach.
+%
+Our second approach expresses these commutation requirements as zero-amplitude checks. We first check that the circuit leaves every ancilla basis state unchanged, followed by a check that the uniform superposition $\lvert+\rangle^m$ is preserved, via a reduction to preservation of $\lvert0\rangle^m$.
+%
+Earlier work\cite{laborde2022hamiltonian} test Hamiltonian symmetry
+by placing controlled group operations and their inverses around one
+application of the evolution, then testing whether the control register
+returns to zero. Our third approach uses the same interference
+mechanism to test commutation with a reflection and a cyclic shift on
+the dirty register. We check that the selector returns to zero on all
+computational-basis inputs using one SWTA check.
+%
+We implement our approaches in AutoQ\cite{}, and show that we outperform and outscale earlier approaches.
+%

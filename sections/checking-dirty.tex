@@ -1,0 +1,90 @@
+\section{Checking Dirty Ancillas with SWTAs}
+We first use the clean SWTA check in two bases for each dirty
+qubit. The states $\lvert0\rangle$ and $\lvert+\rangle$ form a
+non-orthogonal basis, so a unitary that restores both cannot
+implement different data operations in the two cases.
+\subsection{Dirty single ancilla safety}
+Using our approach for checking clean ancillas, we can easily verify that a unitary $U$ is safe for a singular ancilla at state $\lvert0\rangle$. What remains to check is whether this safety extends to $\lvert+\rangle$. Specifically, we want to check whether the following equality holds for some $V$.
+\begin{equation}
+\label{eq:dirty}
+ U(\lvert\psi\rangle_D\otimes\lvert+\rangle)
+   =V\lvert\psi\rangle_D\otimes\lvert+\rangle
+\end{equation}
+
+To do so, we reduce the problem to checking $\lvert0\rangle$-safety in a different computational basis. Consider $U' = (I_D \otimes H)U(I_D \otimes H)$, and consider the following equality.
+\begin{equation}
+\label{eq:nbasis}
+ U'(\lvert\psi\rangle_D\otimes\lvert0\rangle)
+   =V'\lvert\psi\rangle_D\otimes\lvert0\rangle
+\end{equation}
+
+In other words, that $U'$ is $\lvert0\rangle$-safe.
+\begin{theorem}
+    $U$ is $\lvert+\rangle$-safe if and only if $U' = (I_D \otimes H)U(I_D \otimes H)$ is $\lvert0\rangle$-safe.
+\end{theorem}
+\begin{proof}
+$(\Rightarrow)$: Assume $U$ is $\lvert+\rangle$-safe, i.e. that \cref{eq:dirty} holds. We compute
+\begin{align*}
+    (I \otimes H)U(I \otimes H)(\lvert\psi\rangle_D \otimes \lvert0\rangle)
+    &= (I \otimes H)U(\lvert\psi\rangle_D \otimes H\lvert0\rangle)\\
+    &= (I \otimes H)U(\lvert\psi\rangle_D \otimes \lvert+\rangle)\\
+    &= (I \otimes H)(V\lvert\psi\rangle_D \otimes \lvert+\rangle)\\
+    &=V\lvert\psi\rangle\otimes \lvert0\rangle
+\end{align*}
+which shows that $U'$ is $\lvert0\rangle$-safe.
+$(\Leftarrow)$: Assume that $U'$ is $\lvert0\rangle$-safe, i.e. that \cref{eq:nbasis} holds. We substitute the definition for $U'$ and compute
+\begin{gather*}
+    (I_D \otimes H) U (I_D \otimes H)(\lvert\psi\rangle_D \otimes \lvert0\rangle = V\lvert\psi\rangle_D \otimes \lvert0\rangle\\
+    \iff\\
+    (I_D \otimes H) U (\lvert\psi\rangle_D \otimes \lvert+\rangle = V\lvert\psi\rangle_D \otimes \lvert0\rangle\\
+    \iff\\
+    (I_D \otimes H)(I_D \otimes H) U (\lvert\psi\rangle_D \otimes \lvert+\rangle = (I_D \otimes H)(V\lvert\psi\rangle_D \otimes \lvert0\rangle)\\
+    \iff\\
+    U(\lvert\psi\rangle_D \otimes \lvert+\rangle) = V\lvert\psi\rangle_D \otimes \lvert+\rangle
+\end{gather*}
+which shows that $U$ is $\lvert+\rangle$-safe.
+\qed
+\end{proof}
+
+Using this approach, we can establish whether $U$ is safe for both $\lvert0\rangle$ and $\lvert+\rangle$. However, the resulting unitaries $V, V'$ are required to be identical.
+To establish that $U$ is safe w.r.t. this ancilla, we prove the following theorem.
+
+\begin{theorem}
+Let $V, V'$ be the unitaries obtained from $\lvert0\rangle$ and $\lvert+\rangle$-safety, respectively. Then $V = V'$.
+\end{theorem}
+\begin{proof}
+Let $\psi, \phi$ be two arbitrary states. Consider the following inner product.
+\begin{align*}
+    \langle V \psi \otimes 0 \lvert V' \phi \otimes + \rangle 
+    &= \langle U(\psi \otimes 0) \lvert U(\phi \otimes +) \rangle\\
+    &= \langle \psi \otimes 0 \lvert \phi \otimes + \rangle\\
+    &= \langle \psi \lvert \phi \rangle \langle 0 \lvert + \rangle\\
+\end{align*}
+Following a different simplification path for that same inner product, we have
+\begin{align*}
+    \langle V \psi \otimes 0 \lvert V' \phi \otimes + \rangle
+    &= \langle V \psi \lvert V' \phi \rangle \langle 0 \lvert + \rangle\\
+    &= \langle \psi \lvert V^{\dagger} V' \lvert \phi \rangle \langle 0 \lvert + \rangle
+\end{align*}
+Since $\langle 0 \lvert + \rangle \neq 0$ and $\psi, \phi$ are arbitrary, we can conclude that
+\begin{gather*}
+    \langle \psi \lvert V^{\dagger} V' \lvert \phi \rangle
+    = \langle \psi \lvert \phi \rangle\\
+    \iff\\
+    V^{\dagger} V' = I\\
+    \iff\\
+    V = V'
+\end{gather*}
+\qed
+\end{proof}
+\subsection{Dirty multiple ancilla safety}
+For each dirty ancilla, check $\lvert0\rangle$-safety and
+$\lvert+\rangle$-safety using the clean SWTA check, treating every
+other dirty wire as arbitrary. The single-wire argument shows that
+each successful pair implies commutation with every operator on that
+wire. Together those single-wire operators generate the entire
+operator algebra on the dirty register. Its commutant consists of
+operators $V\otimes I_A$, which is precisely the required form
+(with $V$ unitary because $U$ is unitary). Thus this method uses two
+entailments per dirty qubit. The next section checks the entire dirty
+register with two entailments.
