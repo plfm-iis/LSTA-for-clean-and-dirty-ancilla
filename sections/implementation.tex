@@ -1,73 +1,88 @@
 \section{Implementation}\label{sec:implementation}
 
-\paragraph{Applying the cyclic shift directly.}
-The shift $P_A$ permutes amplitudes without changing their values.
-We implement it by rewriting the weighted SWTA transitions in one pass, without
-decomposing the increment into gates. Choose the two selector levels
-first, in the order used to read the label $10$, and place the levels of
-$A$ in least-to-most-significant order from root to leaf. Data levels can
-appear anywhere after the selectors, including between dirty-ancilla
-levels. This is a choice of tree order, not a change to the numeric
-labelling of $A$ or a circuit operation. All gate transformers and
-specifications use the same order.
+We implement the ancilla-safety procedures in AutoQ. The fixed-width
+interface takes an OpenQASM 2.0 circuit and two lists of qubits, one for
+clean ancillas and one for dirty ancillas. It constructs the pre- and
+postconditions automatically. Each unconstrained input wire ranges
+independently over the two computational-basis values, and its input
+value is encoded in the synchronized color. The clean wires are fixed
+to zero both initially and in the postcondition. By linearity the
+checks cover arbitrary data inputs, including superpositions and
+inputs entangled with an external register. The command-line interface
+also accepts explicit LSTA specifications and converts supported
+fixed-width specifications to SWTAs.
 
-Use two copies $(q,0)$ and $(q,1)$ of each state $q$. The extra bit $c$
-is the outstanding carry for increment, or borrow for decrement. For
-the shift controlled on selector label $10$, start each root in copy
-$1$. At each selector level retain the carry only on the edge matching
-the corresponding bit of $10$. Thus at the first level of $A$, a carry
-of $1$ starts the increment exactly on paths with selector prefix $10$.
-For an unconditional shift, also start the roots in copy $1$, but treat
-selector levels as ordinary unchanged levels.
+\paragraph{Circuit execution and entailment.}
+For finite circuits we use a leveled SWTA with weighted edges and
+terminal coefficients. Gate execution combines weighted successors,
+factors out common scalars, and interns identical normalized states.
+Unreachable states are removed after gate application. This shares
+subtrees that express the same weighted function, while preserving
+the synchronized input colors. A separate domain check ensures that
+zero coefficients do not permit an input color word to disappear
+from the verification obligation. For our single-root postconditions,
+the finite-depth inclusion backend uses a specialization of the
+linear-invariant SWTA procedure~\cite{swta}. It propagates a basis of
+reachable coefficient vectors at each depth, checking support and the
+linear equalities induced by the postcondition. Wildcard leaves allow
+arbitrary output amplitudes at permitted basis addresses. The other
+leaves impose zero constraints.
 
-For each internal transition $q\xrightarrow{C}x_i(w_0q_0,w_1q_1)$ and each
-$c\in\{0,1\}$, emit one transition with source $(q,c)$, label $x_i$,
-and the same choice set $C$. Send the original child $q_b$ together with its weight $w_b$ for
-$b\in\{0,1\}$ to output edge $b'$ in copy $c'$ according to
-\[
-(b',c')=
-\begin{cases}
- (b,c[\,b=s_i\,]) & \text{at controlled selector level }i
-                         \text{ with required bit }s_i,\\
- (b\oplus c,cb)     & \text{at a level of }A\text{ for }P_A,\\
- (b\oplus c,c(1-b)) & \text{at a level of }A\text{ for }P_A^\dagger,\\
- (b,c)              & \text{otherwise}.
-\end{cases}
-\]
-Here $[\,b=s_i\,]$ is $1$ if the bits match and $0$ otherwise. In
-particular, an outstanding carry or borrow swaps the children at a
-dirty-ancilla level. Copy every leaf transition to both copies of its
-source, leaving the terminal coefficient and choice set unchanged. Any carry or
-borrow left after the most significant bit is ignored, giving
-wraparound modulo $2^m$.
+\paragraph{Dirty-ancilla procedures.}
+The implementation offers three modes. The per-qubit mode makes
+$2m$ entailment calls for $m$ dirty ancillas, checking $\lvert0\rangle$
+and $\lvert+\rangle$ separately at each target. The two-entailment
+mode first checks preservation of all dirty input bits using their
+recorded colors. The second call surrounds the original circuit with
+Hadamards on every dirty wire and checks the all-zero condition. Both
+modes use the original circuit width. The single-entailment mode
+constructs the controlled reflection and cyclic-shift wrapper of
+\cref{sec:dirty-selectors}. It adds two selector qubits and borrows
+available workspace for the reflection, adding temporary zero-initialized
+qubits if necessary. Each user-selected clean qubit remains fixed to
+zero in the generated checks, so the modes also check mixed clean/dirty
+specifications.
 
-\paragraph{Correctness and cost.}
-On each path the rewrite performs ordinary binary increment or
-decrement, or leaves the path unchanged if the selector does not
-match. For a fixed incoming $c$, the two input edges map bijectively to
-the two output edges. Thus an original run and its rewritten run use
-the same choice sets at each depth, up to permutation. Conversely, an
-output run can be mapped back by undoing these edge permutations and
-erasing the carry or borrow tags. This preserves the admitted color
-words. On corresponding basis paths the root weight, edge weights and
-terminal coefficient have the same product. Thus the rewrite moves
-each amplitude to the prescribed output basis label without changing it.
+\paragraph{Direct implementation of the cyclic shift.}
+The shift is a permutation of the basis addresses on the dirty register.
+We implement it by traversing the weighted automaton with a binary carry
+rather than executing the individual controlled-X gates of an arithmetic
+circuit. The selector levels appear first and the dirty levels appear
+in least-to-most-significant order. The carry starts at one, is cleared
+when the selector prefix differs from $10$, and is propagated only at
+selected dirty levels. At such a level, an edge with input bit $b$ and
+carry $c$ is redirected to bit $b\oplus c$ with carry $cb$ (increment)
+or $c(1-b)$ (decrement). The original weight and color accompany the
+edge, and carry zero reuses the unchanged subtree. Carry or borrow
+remaining at the final dirty level is discarded, giving the permutation
+modulo $2^m$. The implementation memoizes the two carry cases and
+normalizes the resulting states. The structural rewrite introduces at
+most two versions of each original state and transition before further
+simplification. The reflection is executed using ordinary gates.
 
-In the gate decomposition, the multi-controlled X gates target dirty
-bits from most to least significant. The lower bits therefore still
-have their input values when they act as controls. On selector branch
-$10$ the bit at position $i$ is flipped exactly when every lower input
-bit is $1$, the same predicate computed by the carry recurrence above.
-Reversing the gate sequence gives the inverse permutation, which the
-borrow recurrence implements directly. Neither permutation adds phases.
+\paragraph{Qubit ordering.}
+The tree variable order affects the cost of gate execution. For a
+straight-line circuit we build an interaction graph from its multi-qubit
+gates. Candidate orders are the original order and forward and reverse
+Cuthill--McKee traversals, with an additional choice of keeping the
+fixed specification levels in place. We score each candidate by the sum
+of the spans of all multi-qubit gates, breaking ties by the largest gate
+span. A gate's span is the difference between the maximum and minimum of
+its operand levels. We use the best candidate and apply its permutation
+consistently to the circuit wire mapping, the precondition and the
+postcondition. The single-entailment shift pins the selector and dirty
+levels to preserve the carry recurrence. Ordering is enabled by default.
 
-The structural construction introduces at most two versions of each
-state and rule, and its traversal is linear in the size of the
-description, excluding the cost of coefficient arithmetic and
-interning. AutoQ reuses the original state for carry zero, memoizes
-the carry-one rewrite and normalizes each result so that equivalent
-weighted subtrees can share a state. Any scale factored out by
-normalization is transferred to the incoming edge (or root) weight.
-The direct rewrite avoids the intermediate SWTAs of the decomposed
-shift; it need not make the final normalized SWTA smaller. AutoQ still
-implements the reflection using gates.
+\paragraph{Parameterized circuits.}
+For the unbounded-width experiments we reuse the WTT circuit operators
+of AutoQ-Para~\cite{swta}. A regular wire layout describes each circuit
+family and identifies the selected ancilla roles at every admitted
+width. The input SWTA records these roles and the input bits in its
+colors. We execute the WTTs symbolically and translate the resulting
+SWTA to our general inclusion representation. A projection sets
+forbidden output amplitudes to zero without changing the structural
+successors. Functional equivalence between the output and its
+projection is checked by a cyclic linear-invariant worklist, with a
+separate color-domain check. This supports the clean check and the two
+register-wide dirty checks over all admitted widths without fixing a
+maximum number of qubits.
