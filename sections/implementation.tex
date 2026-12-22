@@ -1,5 +1,6 @@
 \section{Implementation and Experimental Evaluation}\label{sec:evaluation}
 
+\ifshowimplementation
 \subsection{Implementation}\label{sec:implementation}
 
 We implement the ancilla-safety procedures in AutoQ. The fixed-width
@@ -86,3 +87,6 @@ projection is checked by a cyclic linear-invariant worklist, with a
 separate color-domain check. This supports the clean check and the two
 register-wide dirty checks over all admitted widths without fixing a
 maximum number of qubits.
+\else
+  \label{sec:implementation}
+\fi
