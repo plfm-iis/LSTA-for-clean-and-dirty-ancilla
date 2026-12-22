@@ -1,102 +1,115 @@
-\section{Experimental Evaluation}
+\section{Experimental Evaluation}\label{sec:evaluation}
 
-\subsection{Evaluation of the SWTA shift implementation}
+\subsection{Experimental setup}
 
-We compared three SWTA configurations in AutoQ: the direct shift,
-the gate decomposition on the same qubit order, and the pre-optimization
-executable with its original ordering logic. The matched-order comparison
-isolates the shift implementation; the original executable comparison
-also includes the change in qubit ordering.
+We evaluate the implementation described in \cref{sec:implementation}
+on fixed-width quantum circuits and on parameterized circuit families.
+For clean-ancilla safety we use the SWTA clean check. For dirty-ancilla
+safety we compare three AutoQ configurations: \emph{Single}, the
+selector-based check with the direct cyclic shift; \emph{Two}, the
+register-wide basis and uniform-superposition checks; and \emph{$2m$},
+the two checks per dirty qubit. The latter follows the per-qubit
+strategy of Li et al.~\cite{li2026ancilla}. All three use the same
+SWTA backend, automatic qubit ordering, and finite-depth entailment
+algorithm. They verify the same property for a given target selection.
 
-The identity workload measures wrapper overhead. The borrowed
-multi-controlled X (MCX) workload uses interleaved dirty workspace and
-also checks one clean qubit. The phase-leak variant adds a $Z$ on the
-least significant dirty bit and must be rejected. We tested thirteen
-workload--size combinations, up to 160 dirty qubits for identity and
-48 for the other two workloads. We used release builds on one logical
-core of an Intel Core i7-1165G7, with one warmup and three timed runs
-per configuration, rotating configuration order. The per-process
-timeout was 12 seconds.
+\paragraph{Fixed-width benchmark suites.}
+Our first suite comes from the CAV~2026 artifact of Li et
+al.~\cite{li2026ancilla}, using the 57 distinct original circuits in
+\href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{the archived revision}.
+It includes Grover search, multi-controlled $X$ (MCX), adders, GHZ
+bridges and their error-injected variants, relative-phase implementations
+of MCX, and identity and random circuits. We use the target ancilla
+specified by the artifact manifest for each circuit. We additionally
+prepare a supported-angle suite comprising 48 unchanged originals and
+nine variants for the circuits containing rotations outside our current
+exact gate representation. The six bridge variants retain their
+original phase- or logic-error category, and the three identity variants
+preserve the original function up to global phase. Every tool receives
+the same circuit and target list within each comparison.
 
-\begin{table}[t]
- \caption{Selected median wall times (seconds) for complete ancilla
- checks, including process startup, execution and inclusion.
- A dash indicates a timeout, not a measured time.}
- \label{tab:swta-shift}
- \centering
- \begin{tabular}{lr rrr}
- \hline
- Workload & Dirty qubits & Direct & Same-order gates & Original \\
- \hline
- Identity & 64 & 0.098 & 2.605 & 2.992 \\
- Identity & 160 & 1.515 & -- & -- \\
- Borrowed MCX & 24 & 0.072 & 8.875 & -- \\
- Borrowed MCX & 48 & 0.228 & -- & -- \\
- Phase leak & 48 & 0.235 & -- & -- \\
- \hline
- \end{tabular}
-\end{table}
+To study the number of dirty ancillas, we derive 21 multi-target
+configurations from the CAV circuits by selecting two, four, or eight
+ancillas where available. We also construct twelve synthetic
+configurations covering identity circuits, borrowed MCX circuits with
+one additional clean ancilla, and their phase-leak variants. The
+synthetic cases contain up to 48 dirty ancillas. Their expected results
+include both dirty-safe and dirty-unsafe configurations. For a more
+challenging scaling experiment, we use the 14 dirty-workspace versions
+of AutoQ's Grover circuits (Grover/04--17), selecting all work wires.
+These circuits range from 7 to 33 total qubits and from 2 to 15 dirty
+ancillas, and the number of Grover iterations increases with the size
+of the search register.
 
-All completed checks returned the expected verdict. The direct
-configuration completed all thirteen cases; the same-order gate and
-original configurations timed out in seven and nine cases, respectively.
-For the 24-dirty-qubit borrowed MCX, the direct shift was about $123$ times
-faster than the same-order gate decomposition end to end.
-When both matched-order variants completed, their final SWTA state and
-transition counts agreed. The speedup is not evidence that the output
-automaton became smaller. Profiling the 24-dirty-qubit borrowed MCX
-showed that the gate decomposition reached 92{,}299 reachable states
-during $P_A$ and 354{,}670 during $P_A^\dagger$, whereas both methods
-returned 204 and 539 reachable states, respectively, at those shift
-boundaries. These measurements concern the tested workloads; in
-particular, they do not imply that a gate decomposition is always
-expensive.
+\paragraph{External baselines.}
+We use MQT QCEC 3.12.0 with Qiskit 2.6.3 and Quokka\# 2.7.5 with the
+GPMC weighted-model-counting solver from the CAV artifact. For a
+single clean target the baselines check preservation of its zero
+subspace. For dirty targets they perform two checks per selected
+qubit. QCEC compares the original circuit $U$ with $PUP$ for
+$P\in\{X_a,Z_a\}$, requiring exact equivalence. Quokka\# checks the
+probability of returning the selected qubit to zero in the computational
+and Hadamard bases, with absolute tolerance $10^{-12}$. All their
+individual obligations share the time and memory budget for the case.
+For mixed clean/dirty configurations, Quokka\# fixes the clean wires
+at both input and output. QCEC checks invariance of the clean-zero
+subspace followed by Pauli conjugations controlled on that subspace.
 
-\subsection{Comparison of verification efficiency}
+\paragraph{Parameterized benchmarks.}
+We prepare eleven verification configurations using the original WTT
+circuit families from the AutoQ-Para artifact accompanying the POPL~2026
+work~\cite{swta}. These cover Bernstein--Vazirani, Grover search, addition,
+quantum error correction, and Heisenberg evolution. The selected roles
+include genuine workspace, phase wires and intended circuit outputs.
+We independently verify the clean property and the dirty property using
+the two register-wide checks, with the circuit width kept symbolic.
 
-S = clean SAFE, U = clean UNSAFE, Y = dirty True, P = PhaseError, L =
-LogicError, B = BothError. A = unsupported rotation angle, M =
-allocation or array-dimension failure, T = timeout, E = execution error.
-The expected column is the published dirty verdict from a conclusive
-backend. The formal table uses the 180-second budget throughout.
+\paragraph{Measurement protocol.}
+The experiments use an Apple M6 machine with 12 logical CPUs and
+24~GiB of memory. The fixed-width AutoQ timings use a release build.
+The wall-clock budget is 180 seconds per case and method for the CAV
+and synthetic benchmarks and 600 seconds for the AutoQ Grover scaling
+benchmark. We enforce a sampled process-group RSS limit of 12~GiB.
+The budget covers all obligations of a method, including process
+startup, circuit and specification construction, wrapper construction
+and execution, and entailment. We report the median of the completed
+repetitions. The 33 multi-target AutoQ configurations have three runs
+per method. The 14 native Grover configurations have one run per method.
+For the external baselines, fast completed checks are repeated up to
+three times and longer checks are measured once. The original AutoQ and
+single-target runs are sequential. Additional baseline measurements use
+one serial QCEC and one Quokka\# stream concurrently. We report timeout,
+memory-limit, and unsupported-operation outcomes separately from safety
+verdicts.
 
-\begin{longtable}[]{@{}lcrrrr@{}}
-\toprule\noalign{}
-Circuit & Expected & AutoQ & Matrix & Quokka & QCEC \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-grover\_7 & Y & S 0.04 & Y 0.48 & Y 5.82 & Y 0.53 \\
-grover\_9 & Y & S 0.12 & Y 1.14 & T 180.01 & Y 0.47 \\
-grover\_39 & Y & M 12.50 & M 0.83 & E 38.27 & M 26.78 \\
-grover\_r1\_319 & Y & M 28.53 & M 0.38 & Y 41.08 & Y 0.88 \\
-grover\_r1\_559 & Y & M 95.56 & M 0.37 & Y 152.91 & Y 2.10 \\
-adder\_13 & Y & S 0.24 & M 73.16 & Y 0.37 & Y 0.59 \\
-adder\_1499 & Y & T 180.24 & M 0.52 & Y 10.40 & Y 35.36 \\
-adder\_5999 & Y & T 180.13 & M 0.45 & E 55.66 & T 180.02 \\
-bridge\_1399 & Y & T 180.02 & M 0.39 & Y 1.67 & Y 9.24 \\
-bridge\_1999 & Y & T 180.02 & M 0.38 & Y 3.37 & Y 24.80 \\
-bridge\_4799 & Y & T 180.03 & M 0.38 & Y 6.58 & T 180.04 \\
-bridge\_phase\_11 & P & A 0.02 & P 5.91 & P 0.39 & P 0.44 \\
-bridge\_phase\_13 & P & A 0.02 & M 43.39 & P 0.39 & P 0.49 \\
-bridge\_phase\_15 & P & A 0.02 & M 0.34 & P 0.39 & P 0.48 \\
-bridge\_logic\_11 & L & A 0.02 & L 5.82 & L 0.38 & L 0.48 \\
-bridge\_logic\_13 & L & A 0.02 & M 46.58 & L 0.44 & L 0.59 \\
-bridge\_logic\_15 & L & A 0.02 & M 0.44 & L 0.39 & L 0.53 \\
-reqomp\_11 & P & S 0.02 & P 5.75 & P 0.44 & P 0.49 \\
-reqomp\_13 & P & S 0.04 & M 30.42 & P 0.40 & P 0.49 \\
-reqomp\_15 & P & S 0.07 & M 0.33 & P 0.49 & P 0.44 \\
-mcx\_1599 & Y & M 85.83 & M 0.44 & Y 14.10 & Y 14.63 \\
-mcx\_1799 & Y & M 101.79 & M 0.33 & Y 17.41 & Y 20.17 \\
-mcx\_5999 & Y & T 180.23 & M 0.49 & E 22.60 & T 180.02 \\
-identity\_5\_from\_9 & Y & S 0.24 & Y 0.56 & Y 0.79 & Y 0.60 \\
-identity\_6\_from\_10 & Y & S 0.19 & Y 0.46 & Y 1.49 & Y 0.67 \\
-identity\_7\_from\_11 & Y & S 0.29 & Y 0.40 & Y 4.12 & Y 0.54 \\
-random\_30 & B & M 31.03 & M 0.45 & B 0.45 & B 0.50 \\
-random\_50 & B & M 58.03 & M 0.34 & B 0.39 & B 0.44 \\
-random\_70 & B & M 18.11 & M 0.34 & B 0.39 & B 0.44 \\
-\end{longtable}
+For profiling, we record SWTA states and transitions, setup time,
+execution time and entailment time; when profiling wrapper stages, we
+also measure the prefix and suffix separately. The parameterized
+measurements are medians of three sequential runs and use the symbolic
+WTT execution and the general cyclic inclusion checker. Their execution
+and entailment times are reported separately, along with the SWTA
+sizes before and after the WTT execution.
+
+\subsection{Research questions}
+
+We design the experiments to address the following questions.
+\begin{description}
+\item[\textbf{RQ1 (Cross-tool verification).}]
+How accurately and efficiently does AutoQ check clean and dirty
+ancilla safety on fixed-width circuits compared with QCEC and Quokka\#?
+\item[\textbf{RQ2 (Multiple ancillas).}]
+How do the single-entailment and two-entailment methods scale with the
+number of dirty ancillas and circuit size, compared with the $2m$ method
+and the external baselines?
+\item[\textbf{RQ3 (Cost of verification).}]
+Where is the time spent in SWTA verification, including the circuit
+wrappers, gate execution, and entailment, and how do the automata grow
+through successive Grover iterations?
+\item[\textbf{RQ4 (Parameterized verification).}]
+Can our SWTA method establish clean and dirty ancilla safety for
+unbounded-width circuit families, and what are the resulting symbolic
+SWTA sizes and execution and entailment costs?
+\end{description}
 
 \subsection{Parameterized ancilla-safety verification}
 
@@ -236,130 +249,3 @@ Heisenberg (rewritten) & C & N & 3/5 & 18/44 & 4.676 & 17.153 \\
 \end{tabular}
 \end{table}
 
-\subsection{More results}
-\subsubsection{Overview}
-\begin{longtable}[]{@{}lllll@{}}
-\toprule\noalign{}
-Tool & Measured / 51 & Agree & Differ & No decision \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-autoq & 51 & 10 & 0 & 41 \\
-matrix & 51 & 7 & 0 & 44 \\
-quokka & 51 & 40 & 0 & 11 \\
-qcec & 51 & 40 & 0 & 11 \\
-\end{longtable}
-
-\subsubsection{Detail}
-
-\begin{longtable}[]{@{}llllll@{}}
-\toprule\noalign{}
-Case & Expected clean & AutoQ & Matrix & Quokka & QCEC \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-grover\_7 & SAFE & SAFE 0.04 & True 0.402 & True 5.605 & True 0.49 \\
-grover\_9 & SAFE & SAFE 0.127 & True 1.079 & Timeout 180.015 & True
-0.421 \\
-grover\_11 & SAFE & SAFE 0.322 & True 24.426 & Timeout 180.014 & True
-0.421 \\
-grover\_19 & SAFE & Timeout 180.034 & Memout 0.372 & Timeout 180.014 &
-True 0.52 \\
-grover\_29 & SAFE & Memout 28.072 & Memout 0.422 & Timeout 180.018 &
-True 1.628 \\
-grover\_35 & SAFE & Memout 37.319 & Memout 0.625 & Memout 34.355 & True
-5.897 \\
-grover\_39 & SAFE & Memout 12.064 & Memout 0.773 & Memout 35.535 &
-Memout 33.746 \\
-grover\_r1\_99 & SAFE & Memout 13.727 & Memout 0.321 & True 4.033 & True
-0.421 \\
-grover\_r1\_179 & SAFE & Memout 33.967 & Memout 0.322 & True 11.509 &
-True 0.521 \\
-grover\_r1\_239 & SAFE & Memout 15.032 & Memout 0.321 & True 23.556 &
-True 0.621 \\
-grover\_r1\_319 & SAFE & Memout 23.221 & Memout 0.37 & True 39.553 &
-True 0.772 \\
-grover\_r1\_399 & SAFE & Memout 37.885 & Memout 0.32 & True 65.375 &
-True 1.079 \\
-grover\_r1\_479 & SAFE & Memout 62.646 & Memout 0.371 & True 96.124 &
-True 1.474 \\
-grover\_r1\_559 & SAFE & Memout 92.496 & Memout 0.32 & True 133.008 &
-True 2.081 \\
-grover\_r1\_699 & SAFE & Memout 37.178 & Memout 0.32 & Memout 91.798 &
-True 3.535 \\
-mcx\_199 & SAFE & Memout 20.055 & Memout 0.321 & True 0.67 & True
-0.521 \\
-mcx\_599 & SAFE & Memout 34.617 & Memout 0.32 & True 2.276 & True
-1.226 \\
-
-mcx\_999 & SAFE & Memout 114.91 & Memout 0.324 & True 5.559 & True
-3.89 \\
-mcx\_1399 & SAFE & Memout 57.672 & Memout 0.32 & True 10.235 & True
-9.576 \\
-mcx\_1599 & SAFE & Memout 81.671 & Memout 0.373 & True 13.778 & True
-14.193 \\
-mcx\_1799 & SAFE & Memout 98.049 & Memout 0.322 & True 16.632 & True
-19.623 \\
-mcx\_1999 & SAFE & Memout 129.588 & Memout 0.321 & True 20.949 & True
-26.492 \\
-mcx\_3999 & SAFE & Timeout 180.088 & Memout 0.427 & True 111.946 &
-Timeout 180.037 \\
-mcx\_5999 & SAFE & Timeout 180.227 & Memout 0.573 & Memout 18.961 &
-Timeout 180.018 \\
-mcx\_7999 & SAFE & Timeout 180.063 & Memout 0.372 & Memout 20.273 &
-Timeout 180.017 \\
-mcx\_9999 & SAFE & Timeout 180.128 & Memout 0.423 & Memout 26.231 &
-Timeout 180.02 \\
-adder\_13 & SAFE & SAFE 0.221 & Memout 70.359 & True 0.421 & True
-0.421 \\
-adder\_599 & SAFE & Memout 103.401 & Memout 0.327 & True 2.027 & True
-2.733 \\
-adder\_999 & SAFE & Memout 124.38 & Memout 0.321 & True 4.889 & True
-10.777 \\
-adder\_1499 & SAFE & Timeout 180.223 & Memout 0.427 & True 10.385 & True
-34.752 \\
-adder\_1999 & SAFE & Memout 130.778 & Memout 0.477 & True 19.434 & True
-82.307 \\
-adder\_2999 & SAFE & Timeout 180.122 & Memout 0.379 & True 43.377 &
-Timeout 180.037 \\
-adder\_3999 & SAFE & Timeout 180.366 & Memout 0.672 & True 81.721 &
-Timeout 180.019 \\
-adder\_4999 & SAFE & Timeout 180.165 & Memout 0.432 & True 126.878 &
-Timeout 180.021 \\
-adder\_5999 & SAFE & Timeout 180.128 & Memout 0.447 & Memout 56.337 &
-Timeout 180.023 \\
-bridge\_1399 & SAFE & Timeout 180.017 & Memout 0.327 & True 1.665 & True
-9.185 \\
-bridge\_1799 & SAFE & Timeout 180.016 & Memout 0.432 & True 3.057 & True
-19.123 \\
-bridge\_1999 & SAFE & Timeout 180.024 & Memout 0.381 & True 3.37 & True
-24.797 \\
-bridge\_2399 & SAFE & Timeout 180.019 & Memout 0.37 & True 4.486 & True
-40.12 \\
-bridge\_3599 & SAFE & Timeout 180.023 & Memout 0.372 & True 4.937 & True
-127.463 \\
-bridge\_4399 & SAFE & Timeout 180.03 & Memout 0.424 & True 6.394 &
-Timeout 180.039 \\
-bridge\_4799 & SAFE & Timeout 180.023 & Memout 0.424 & True 6.798 &
-Timeout 180.044 \\
-reqomp\_11 & SAFE & SAFE 0.023 & PhaseError 5.567 & PhaseError 0.385 &
-PhaseError 0.432 \\
-reqomp\_13 & SAFE & SAFE 0.039 & Memout 25.41 & PhaseError 0.428 &
-PhaseError 0.424 \\
-reqomp\_15 & SAFE & SAFE 0.071 & Memout 0.326 & PhaseError 0.378 &
-PhaseError 0.373 \\
-identity\_5 & SAFE & SAFE 0.171 & True 0.323 & True 0.593 & True
-0.434 \\
-identity\_6 & SAFE & SAFE 0.177 & True 0.328 & True 1.262 & True
-0.435 \\
-identity\_7 & SAFE & SAFE 0.279 & True 0.332 & True 3.574 & True
-0.422 \\
-random\_30 & UNSAFE & Memout 26.262 & Memout 0.327 & BothError 0.378 &
-BothError 0.427 \\
-random\_50 & UNSAFE & Memout 54.767 & Memout 0.371 & BothError 0.371 &
-BothError 0.421 \\
-random\_70 & UNSAFE & Memout 17.166 & Memout 0.32 & BothError 0.37 &
-BothError 0.421 \\
-\end{longtable}
