@@ -26,7 +26,10 @@ nine variants for the circuits containing rotations outside our current
 exact gate representation. The six bridge variants retain their
 original phase- or logic-error category, and the three identity variants
 preserve the original function up to global phase. Every tool receives
-the same circuit and target list within each comparison.
+the same circuit and target list within each comparison. Both the
+original and supported-angle suites have 45 dirty-safe targets, six
+clean-safe but dirty-unsafe targets, and six targets that violate both
+properties.
 
 To study the number of dirty ancillas, we derive 21 multi-target
 configurations from the CAV circuits by selecting two, four, or eight
@@ -74,13 +77,16 @@ The budget covers all obligations of a method, including process
 startup, circuit and specification construction, wrapper construction
 and execution, and entailment. We report the median of the completed
 repetitions. The 33 multi-target AutoQ configurations have three runs
-per method. The 14 native Grover configurations have one run per method.
+per method. The native Grover scaling experiment uses one run per size and method.
 For the external baselines, fast completed checks are repeated up to
-three times and longer checks are measured once. The original AutoQ and
+three times and longer checks are measured once. Each external baseline
+stops the native Grover sweep at its first timeout or memory limit;
+subsequent sizes are recorded as NR (not run). The original AutoQ and
 single-target runs are sequential. Additional baseline measurements use
-one serial QCEC and one Quokka\# stream concurrently. We report timeout,
-memory-limit, and unsupported-operation outcomes separately from safety
-verdicts.
+one serial QCEC and one Quokka\# stream concurrently. We reuse measured
+CAV baseline results when the input circuit hash, ordered target list,
+tool versions and resource limits match. We report timeout, memory-limit,
+and unsupported-operation outcomes separately from safety verdicts.
 
 For profiling, we record SWTA states and transitions, setup time,
 execution time and entailment time; when profiling wrapper stages, we
