@@ -139,7 +139,10 @@ whereas Two is faster on all twelve synthetic cases. On the CAV
 19-qubit Grover circuit with eight dirty ancillas, the two-entailment
 method takes 0.1905 seconds, compared with 2.3574 seconds for Single
 and 1.5265 seconds for $2m$. The completed QCEC and Quokka\# checks
-also agree with the expected verdicts.
+also agree with the expected verdicts. On the 33 configurations, QCEC
+completes 29 and Quokka\# completes 28; the remaining four and five
+checks, respectively, time out. Both baselines complete all twelve
+synthetic configurations.
 
 \begingroup
 \small
@@ -174,9 +177,9 @@ Grover & 11 & 4 & 0 & 0.0165 & 0.0165 & 0.0510 & 0.2173 & TO & S \\
 Grover & 19 & 2 & 0 & 0.1144 & 0.1993 & 0.3853 & 0.6234 & TO & S \\
 Grover & 19 & 4 & 0 & 0.1606 & 0.1995 & 0.7723 & 1.0939 & TO & S \\
 Grover & 19 & 8 & 0 & 2.3574 & 0.1905 & 1.5265 & 2.0128 & TO & S \\
-Grover (r1) & 99 & 2 & 0 & 0.0365 & 0.0652 & 0.1261 & TO & NR & S \\
-Grover (r1) & 99 & 4 & 0 & 0.0391 & 0.0655 & 0.2438 & TO & NR & S \\
-Grover (r1) & 99 & 8 & 0 & 0.1618 & 0.0652 & 0.4796 & TO & NR & S \\
+Grover (r1) & 99 & 2 & 0 & 0.0365 & 0.0652 & 0.1261 & TO & 5.2347 & S \\
+Grover (r1) & 99 & 4 & 0 & 0.0391 & 0.0655 & 0.2438 & TO & 10.3310 & S \\
+Grover (r1) & 99 & 8 & 0 & 0.1618 & 0.0652 & 0.4796 & TO & 20.8959 & S \\
 \end{longtable}
 \endgroup
 
@@ -243,7 +246,7 @@ Circuit & $n$ & $m$ & $c$ & Single & Two & $2m$ & QCEC & Quokka\# & Exp. \\
 \endhead
 \bottomrule
 \endlastfoot
-Grover/04 & 7 & 2 & 0 & 0.0064 & 0.0064 & 0.0092 & 0.1714 & NR & S \\
+Grover/04 & 7 & 2 & 0 & 0.0064 & 0.0064 & 0.0092 & 0.1714 & 1.6673 & S \\
 Grover/05 & 9 & 3 & 0 & 0.0140 & 0.0114 & 0.0269 & 0.2030 & NR & S \\
 Grover/06 & 11 & 4 & 0 & 0.0339 & 0.0210 & 0.0750 & 0.3425 & NR & S \\
 Grover/07 & 13 & 5 & 0 & 0.0795 & 0.0382 & 0.1915 & 0.5794 & NR & S \\
