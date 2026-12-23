@@ -4,8 +4,7 @@ We evaluate AutoQ on fixed-width and parameterized quantum circuits,
 comparing its ancilla-safety checks with existing tools and studying
 the scalability of our three dirty-ancilla verification methods.
 
-\subsection{Research questions}
-
+\paragraph{Research questions.} We address three questions.
 \begin{description}
 \item[\textbf{RQ1 (Single-ancilla safety).}]
 How does AutoQ compare with QCEC and Quokka\# in verifying clean and
@@ -19,8 +18,7 @@ Can AutoQ verify clean and dirty ancilla safety for whole circuit
 families without fixing the number of qubits?
 \end{description}
 
-\subsection{Experimental setup}
-We run Release AutoQ (SWTA and automatic qubit ordering), serial MQT
+\paragraph{Experimental setup.} We run Release AutoQ (SWTA and automatic qubit ordering), serial MQT
 QCEC~3.12.0 with Qiskit~2.6.3, and Quokka\#~2.7.5 with GPMC (tolerance
 $10^{-12}$) on an Apple M6 (12 logical CPUs, 24~GiB RAM). The baselines
 follow Li et al.~\cite{li2026ancilla}, extended to mixed ancillas.
