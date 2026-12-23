@@ -19,7 +19,7 @@ families without fixing the number of qubits?
 \end{description}
 
 \paragraph{Experimental setup.} We run Release AutoQ (SWTA and automatic qubit ordering), serial MQT
-QCEC~3.12.0 with Qiskit~2.6.3, and Quokka\#~2.7.5 with GPMC (tolerance
+QCEC~3.12.0, and Quokka\#~2.7.5 with GPMC (tolerance
 $10^{-12}$) on an Apple M6 (12 logical CPUs, 24~GiB RAM). The baselines
 follow Li et al.~\cite{li2026ancilla}, extended to mixed ancillas.
 
@@ -49,8 +49,9 @@ cover safe and unsafe properties over all admitted widths.
 
 Fixed-width attempts share a 180-second deadline (600 seconds for
 AutoQ Grover) and a 12~GiB sampled RSS limit across all obligations.
-We report end-to-end wall times, medians of up to three repetitions,
-and one run per scaling instance; external scaling stops at the first
+We report end-to-end wall times including circuit preparation, using
+medians of up to three repetitions and one run per scaling instance.
+External scaling stops at the first
 resource limit. Matching archived CAV measurements are reused and
 new baseline tool streams run concurrently. Symbolic timings use
 medians of three sequential runs, reporting WTT execution, entailment, and SWTA
