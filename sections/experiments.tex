@@ -7,16 +7,17 @@ for multiple dirty ancillas.
 
 \paragraph{Research questions.} We address three questions.
 \begin{description}
-\item[\textbf{RQ1 (Single-ancilla safety).}]
-How does AutoQ compare with QCEC and Quokka\# in verifying clean and
-dirty safety for an individual ancilla?
+\item[\textbf{RQ1 (Single-ancilla verification).}]
+How does our implementation compare with QCEC and Quokka\#
+in terms of verification time and completion rate for clean
+and dirty safety of a single ancilla?
 \item[\textbf{RQ2 (Multiple dirty ancillas).}]
 How do \methodSingle{}, \methodTwo{}, and \methodTwoM{} scale with
-the number of dirty ancillas and circuit size, compared with the
-external baselines?
+the number of dirty ancillas and circuit size, relative to existing
+verification tools?
 \item[\textbf{RQ3 (Parameterized verification).}]
-Can AutoQ verify clean and dirty ancilla safety for whole circuit
-families without fixing the number of qubits?
+Can the proposed approach establish clean and dirty ancilla safety
+for parameterized circuit families across all admissible sizes?
 \end{description}
 
 \paragraph{Experimental setup.} We implement our approach on top of AutoQ and compare it with serial MQT
