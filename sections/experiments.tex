@@ -22,7 +22,7 @@ for parameterized circuit families across all admissible sizes?
 
 \paragraph{Experimental setup.} We implement our approach on top of AutoQ and compare it with serial MQT
 QCEC~3.12.0 and Quokka\#~2.7.5 on an Apple M6 (12 logical CPUs, 24~GiB RAM). The baselines
-follow Li et al.~\cite{li2026ancilla}, extended to mixed ancillas.
+follow Li et al.~\cite{li2026ancilla}, checking each designated ancilla.
 
 For RQ1, we use all 57 distinct circuits in the main and appendix
 tables of the CAV~2026
@@ -37,39 +37,32 @@ implement $R_x(-\pi/4)$ as $HT^\dagger H$. All tools use the resulting
 57 circuits (48 unchanged and nine modified). Of the 57 target ancillas,
 45 are dirty-safe, 6 are clean-safe only, and 6 violate both properties.
 
-For RQ2, varying $m=2,4,8$ dirty targets on fixed CAV MCX, adder,
-and Grover circuits yields 21 configurations and isolates the effect
-of target count. Twelve synthetic
-identity, borrowed-MCX and phase-error cases extend $m$ to 48 and provide
-positive and negative controls, including mixed ancilla specifications.
-We scale circuit size, ancilla count and iterations together using
-AutoQ Grover/04--17 (7--33 qubits, 2--15 dirty ancillas), converting the clean workspace
-using toggle detection~\cite{liu2026uncomputation}. For RQ3, eleven
-ancilla selections from the five original POPL~2026 WTT families~\cite{swta}
-cover safe and unsafe properties over all admitted widths.
+For RQ2, we use all circuits from the same CAV~2026 artifact with a
+dedicated, scalable ancilla register, yielding 51 circuits across eight
+families. We check the complete ancilla register of each circuit.
+For RQ3, we use all five parameterized circuit families from
+AutoQ-Para~\cite{swta}, including both implementations of Grover and
+Heisenberg dynamics. We examine candidate ancilla roles in each circuit,
+yielding eleven configurations checked for both clean and dirty safety
+over all admissible widths.
 
-Fixed-width attempts share a 180-second deadline (600 seconds for
-AutoQ Grover) and a 12~GiB sampled RSS limit across all obligations.
-We report end-to-end wall times including circuit preparation, using
-medians of up to three repetitions and one run per scaling instance.
-External scaling stops at the first
-resource limit. Matching archived CAV measurements are reused and
-new baseline tool streams run concurrently. Symbolic timings use
-medians of three sequential runs, reporting WTT execution, entailment, and SWTA
-sizes. We also profile the verification stages and Grover iterations.
+The time and memory limits for RQ1 and RQ2 are 600 seconds and
+12~GiB, respectively, across all obligations. End-to-end wall times include
+circuit preparation. RQ1 reports medians of up to three repetitions; RQ2
+uses one run per scaling instance. Each method in RQ2 stops at the first
+resource limit within a family. For RQ3, we report medians of three
+sequential runs, measuring WTT execution and entailment times and
+recording SWTA sizes.
 
 \subsection{Single-ancilla safety (RQ1)}
 
 We compare AutoQ's clean check and \methodTwoM{} against the two
 external tools on the 57 CAV circuits, selecting one target per
 circuit. Table~\ref{tab:single-target-results} uses the measurements
-from our initial SWTA release build. It reports completion counts and
-median paired speedups computed from the per-circuit wall times on
-instances completed by both tools. All completed checks agree with
-the expected safety verdicts. AutoQ completes 56 of the 57 circuits
-for both clean and dirty safety; its sole timeout is the 39-qubit
-Grover instance. AutoQ is faster on every circuit jointly completed
-with QCEC.
+from our initial SWTA release build. It reports completion counts and median paired speedups computed from the
+per-circuit wall times on instances completed by both tools.
+
+% Update the RQ1 summary once the 600-second timeout reruns have completed.
 
 \begin{table}[tb]
 \caption{Single-target verification on the 57 CAV circuits, including
@@ -84,171 +77,150 @@ each baseline across jointly completed cases.}
 \cmidrule(lr){2-3}\cmidrule(l){4-5}
 Tool & Clean & Dirty & Clean & Dirty \\
 \midrule
-AutoQ & 56/57 & 56/57 & -- & -- \\
-QCEC & 41/57 & 38/57 & $15.90\times$ & $15.61\times$ \\
-Quokka\# & 51/57 & 49/57 & $9.77\times$ & $6.96\times$ \\
+AutoQ & -- & -- & -- & -- \\
+QCEC & -- & -- & -- & -- \\
+Quokka\# & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Multiple dirty ancillas (RQ2)}
 
-Tables~\ref{tab:multi-cav} and~\ref{tab:multi-synthetic} compare the
-three AutoQ methods with QCEC and Quokka\# on the 33 multi-target
-configurations. Here $n$ is the total circuit width, $m$ is the number
-of selected dirty ancillas, and $c$ is the number of separately
-selected clean ancillas. S means that the requested ancilla-safety
-property holds; P denotes an expected phase error. In the phase-leak
-variants, one of the $m$ dirty targets is clean-safe but dirty-unsafe.
-The other $m-1$ targets are dirty-safe on the clean-zero subspace.
-A numeric entry reports an end-to-end time in seconds for a completed
-check agreeing with the expected verdict. TO and MO denote timeout
-and memory limit, respectively. NR means not run after the preceding resource limit.
+Tables~\ref{tab:multi-cav-grover}, \ref{tab:multi-cav-arithmetic}, and
+\ref{tab:multi-cav-other} compare the three AutoQ methods with QCEC and
+Quokka\# on the 51 full-register configurations. Here $n$ is the total
+circuit width, $m$ is the number of designated dirty ancillas, and S and U
+denote expected safety and unsafety, respectively. The expected safe
+verdicts follow the intended dirty-workspace constructions; the unsafe
+verdicts follow from the single-target violations reported in the original
+artifact. TO and MO denote timeout and memory limit, respectively. NR means
+not run after the preceding resource limit, and -- denotes pending results.
 
-All three AutoQ methods return the expected verdict on every one of
-the 33 configurations in all three repetitions (297 attempts).
-\methodTwo{} completes faster than \methodTwoM{} on every
-configuration, with a median speedup of approximately $3.72$.
-\methodSingle{} is faster on many MCX and adder instances,
-whereas \methodTwo{} is faster on all twelve synthetic cases. On the CAV
-19-qubit Grover circuit with eight dirty ancillas, \methodTwo{} takes
-0.1905 seconds, compared with 2.3574 seconds for \methodSingle{} and
-1.5265 seconds for \methodTwoM{}. The completed QCEC and Quokka\# checks
-also agree with the expected verdicts. On the 33 configurations, QCEC
-completes 29 and Quokka\# completes 28; the remaining four and five
-configurations, respectively, time out. Both baselines complete all twelve
-synthetic configurations.
+% Replace the pending entries and discuss scaling once the experiments complete.
 
 \begingroup
 \small
 \setlength{\tabcolsep}{2.5pt}
-\begin{longtable}{@{}lrrrrrrrrl@{}}
-\caption{CAV~2026 multi-target circuits. End-to-end time (s).}\label{tab:multi-cav}\\
+\begin{longtable}{@{}rrrlrrrrr@{}}
+\caption{CAV 2026 Grover circuits. End-to-end time (s).}\label{tab:multi-cav-grover}\\
 \toprule
-Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# \\
 \midrule
 \endfirsthead
 \toprule
-Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-MCX & 199 & 2 & 0 & 0.0188 & 0.0310 & 0.0569 & 0.2610 & 0.3328 & S \\
-MCX & 199 & 4 & 0 & 0.0202 & 0.0311 & 0.1091 & 0.3761 & 0.5666 & S \\
-MCX & 199 & 8 & 0 & 0.0600 & 0.0314 & 0.2141 & 0.6244 & 1.0389 & S \\
-MCX & 999 & 2 & 0 & 0.2518 & 0.4915 & 0.9736 & 6.5671 & 5.2721 & S \\
-MCX & 999 & 4 & 0 & 0.2517 & 0.4832 & 1.8800 & 13.3048 & 9.0341 & S \\
-MCX & 999 & 8 & 0 & 0.3063 & 0.4763 & 3.8013 & 26.1936 & 16.5731 & S \\
-Adder & 599 & 2 & 0 & 0.1722 & 0.3310 & 0.6495 & 4.6019 & 2.1723 & S \\
-Adder & 599 & 4 & 0 & 0.1775 & 0.3253 & 1.2714 & 9.1836 & 4.2693 & S \\
-Adder & 599 & 8 & 0 & 0.2377 & 0.3266 & 2.5446 & 18.1588 & 8.5465 & S \\
-Adder & 1499 & 2 & 0 & 0.9863 & 1.9349 & 3.8838 & 52.5443 & 11.7553 & S \\
-Adder & 1499 & 4 & 0 & 1.0108 & 1.9125 & 7.6599 & 105.2632 & 23.4263 & S \\
-Adder & 1499 & 8 & 0 & 1.1019 & 1.9468 & 15.2328 & TO & 46.8831 & S \\
-Grover & 7 & 2 & 0 & 0.0052 & 0.0065 & 0.0092 & 0.1584 & 4.8096 & S \\
-Grover & 11 & 2 & 0 & 0.0118 & 0.0166 & 0.0282 & 0.1837 & TO & S \\
-Grover & 11 & 4 & 0 & 0.0165 & 0.0165 & 0.0510 & 0.2173 & TO & S \\
-Grover & 19 & 2 & 0 & 0.1144 & 0.1993 & 0.3853 & 0.6234 & TO & S \\
-Grover & 19 & 4 & 0 & 0.1606 & 0.1995 & 0.7723 & 1.0939 & TO & S \\
-Grover & 19 & 8 & 0 & 2.3574 & 0.1905 & 1.5265 & 2.0128 & TO & S \\
-Grover (r1) & 99 & 2 & 0 & 0.0365 & 0.0652 & 0.1261 & TO & 5.2347 & S \\
-Grover (r1) & 99 & 4 & 0 & 0.0391 & 0.0655 & 0.2438 & TO & 10.3310 & S \\
-Grover (r1) & 99 & 8 & 0 & 0.1618 & 0.0652 & 0.4796 & TO & 20.8959 & S \\
+\multicolumn{9}{@{}l}{\textbf{Grover}} \\
+2 & 7 & 120 & S & 0.0055 & 0.0063 & 0.0088 & 0.1453 & 4.5880 \\
+3 & 9 & 215 & S & 0.0077 & 0.0092 & 0.0197 & 0.1606 & TO \\
+4 & 11 & 404 & S & 0.0211 & 0.0165 & 0.0510 & 0.2005 & NR \\
+8 & 19 & 3062 & S & 2.3787 & 0.1913 & 1.5218 & 1.8288 & NR \\
+13 & 29 & 27281 & S & -- & -- & -- & -- & -- \\
+16 & 35 & 94088 & S & -- & -- & -- & -- & -- \\
+18 & 39 & 210670 & S & -- & -- & -- & -- & -- \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Grover (one iteration)}} \\
+48 & 99 & 734 & S & -- & -- & -- & -- & -- \\
+88 & 179 & 1334 & S & -- & -- & -- & -- & -- \\
+118 & 239 & 1784 & S & -- & -- & -- & -- & -- \\
+158 & 319 & 2384 & S & -- & -- & -- & -- & -- \\
+198 & 399 & 2984 & S & -- & -- & -- & -- & -- \\
+238 & 479 & 3584 & S & -- & -- & -- & -- & -- \\
+278 & 559 & 4184 & S & -- & -- & -- & -- & -- \\
+348 & 699 & 5234 & S & -- & -- & -- & -- & -- \\
 \end{longtable}
 \endgroup
 
 \begingroup
 \small
 \setlength{\tabcolsep}{2.5pt}
-\begin{longtable}{@{}lrrrrrrrrl@{}}
-\caption{Synthetic multi-target circuits. End-to-end time (s).}\label{tab:multi-synthetic}\\
+\begin{longtable}{@{}rrrlrrrrr@{}}
+\caption{CAV 2026 arithmetic circuits. End-to-end time (s).}\label{tab:multi-cav-arithmetic}\\
 \toprule
-Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# \\
 \midrule
 \endfirsthead
 \toprule
-Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-Identity & 8 & 8 & 0 & 0.0040 & 0.0034 & 0.0048 & 0.1379 & 0.0994 & S \\
-Identity & 16 & 16 & 0 & 0.0054 & 0.0038 & 0.0089 & 0.1686 & 0.1521 & S \\
-Identity & 32 & 32 & 0 & 0.0112 & 0.0040 & 0.0237 & 0.1710 & 0.2775 & S \\
-Identity & 48 & 48 & 0 & 0.0236 & 0.0048 & 0.0476 & 0.1763 & 0.3562 & S \\
-Borrowed MCX & 12 & 4 & 1 & 0.0043 & 0.0040 & 0.0063 & 0.1419 & 0.0903 & S \\
-Borrowed MCX & 20 & 8 & 1 & 0.0085 & 0.0050 & 0.0144 & 0.1736 & 0.1779 & S \\
-Borrowed MCX & 28 & 12 & 1 & 0.0127 & 0.0058 & 0.0302 & 0.1950 & 0.2778 & S \\
-Borrowed MCX & 36 & 16 & 1 & 0.0180 & 0.0070 & 0.0526 & 0.2501 & 0.3947 & S \\
-Phase leak & 12 & 4 & 1 & 0.0042 & 0.0040 & 0.0064 & 0.1421 & 0.0943 & P \\
-Phase leak & 20 & 8 & 1 & 0.0082 & 0.0048 & 0.0146 & 0.1702 & 0.1835 & P \\
-Phase leak & 28 & 12 & 1 & 0.0129 & 0.0061 & 0.0295 & 0.1972 & 0.2877 & P \\
-Phase leak & 36 & 16 & 1 & 0.0180 & 0.0069 & 0.0525 & 0.2462 & 0.3893 & P \\
+\multicolumn{9}{@{}l}{\textbf{MCX}} \\
+98 & 199 & 392 & S & -- & -- & -- & -- & -- \\
+298 & 599 & 1192 & S & -- & -- & -- & -- & -- \\
+498 & 999 & 1992 & S & -- & -- & -- & -- & -- \\
+698 & 1399 & 2792 & S & -- & -- & -- & -- & -- \\
+798 & 1599 & 3192 & S & -- & -- & -- & -- & -- \\
+898 & 1799 & 3592 & S & -- & -- & -- & -- & -- \\
+998 & 1999 & 3992 & S & -- & -- & -- & -- & -- \\
+1998 & 3999 & 7992 & S & -- & -- & -- & -- & -- \\
+2998 & 5999 & 11992 & S & -- & -- & -- & -- & -- \\
+3998 & 7999 & 15992 & S & -- & -- & -- & -- & -- \\
+4998 & 9999 & 19992 & S & -- & -- & -- & -- & -- \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Adder}} \\
+6 & 13 & 45 & S & 0.0094 & 0.0039 & 0.0087 & 0.1612 & 0.1239 \\
+299 & 599 & 2389 & S & -- & -- & -- & -- & -- \\
+499 & 999 & 3989 & S & -- & -- & -- & -- & -- \\
+749 & 1499 & 5989 & S & -- & -- & -- & -- & -- \\
+999 & 1999 & 7989 & S & -- & -- & -- & -- & -- \\
+1499 & 2999 & 11989 & S & -- & -- & -- & -- & -- \\
+1999 & 3999 & 15989 & S & -- & -- & -- & -- & -- \\
+2499 & 4999 & 19989 & S & -- & -- & -- & -- & -- \\
+2999 & 5999 & 23989 & S & -- & -- & -- & -- & -- \\
 \end{longtable}
 \endgroup
-
-\subsubsection{Scaling on AutoQ Grover circuits}
-
-Table~\ref{tab:multi-grover} shows the scaling experiment with every
-work wire selected as a dirty ancilla. \methodTwo{}
-completes all fourteen AutoQ cases. For the 31-qubit instance with
-14 dirty ancillas, it takes 31.8784 seconds, compared with 406.6460
-and 450.6387 seconds for \methodSingle{} and \methodTwoM{}, respectively.
-For the largest 33-qubit case, \methodTwo{} finishes in 86.1655 seconds;
-\methodSingle{} and \methodTwoM{} reach
-the 600-second limit during gate execution. The latter completes 13
-of its 30 obligations. QCEC and Quokka\# each stop the increasing-size
-sweep at their first resource limit, with the remaining sizes marked NR.
-QCEC verifies Grover/11 in 225.5513 seconds and times out on Grover/12
-after 11 of 20 Pauli-conjugation checks. Quokka\# verifies Grover/04
-in 1.6673 seconds and times out on Grover/05 during the first
-Hadamard-basis weighted-model-counting call, after one of six checks.
-Both AutoQ register-wide methods finish these cases within the budget.
-
-The two checks on the largest case spend 43.489 and 42.099 seconds in
-circuit execution, while their entailments take 1.377 and 1.313
-milliseconds. The final SWTAs have 189 states each, with 344 and
-270 transitions, respectively. Thus the main cost of these checks is
-circuit execution, even at the largest completed AutoQ instance.
 
 \begingroup
 \small
 \setlength{\tabcolsep}{2.5pt}
-\begin{longtable}{@{}lrrrrrrrrl@{}}
-\caption{AutoQ Grover scaling circuits. End-to-end time (s).}\label{tab:multi-grover}\\
+\begin{longtable}{@{}rrrlrrrrr@{}}
+\caption{CAV 2026 bridge and Reqomp circuits. End-to-end time (s).}\label{tab:multi-cav-other}\\
 \toprule
-Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# \\
 \midrule
 \endfirsthead
 \toprule
-Circuit & $n$ & $m$ & $c$ & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# & Exp. \\
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoM{} & QCEC & Quokka\# \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-Grover/04 & 7 & 2 & 0 & 0.0064 & 0.0064 & 0.0092 & 0.1714 & 1.6673 & S \\
-Grover/05 & 9 & 3 & 0 & 0.0140 & 0.0114 & 0.0269 & 0.2030 & TO & S \\
-Grover/06 & 11 & 4 & 0 & 0.0339 & 0.0210 & 0.0750 & 0.3425 & NR & S \\
-Grover/07 & 13 & 5 & 0 & 0.0795 & 0.0382 & 0.1915 & 0.5794 & NR & S \\
-Grover/08 & 15 & 6 & 0 & 0.1773 & 0.0754 & 0.4730 & 1.2269 & NR & S \\
-Grover/09 & 17 & 7 & 0 & 0.4147 & 0.1489 & 1.1245 & 6.7972 & NR & S \\
-Grover/10 & 19 & 8 & 0 & 1.0429 & 0.3045 & 2.6992 & 64.6444 & NR & S \\
-Grover/11 & 21 & 9 & 0 & 2.6209 & 0.5893 & 5.8311 & 225.5513 & NR & S \\
-Grover/12 & 23 & 10 & 0 & 6.8549 & 1.1609 & 12.9305 & TO & NR & S \\
-Grover/13 & 25 & 11 & 0 & 18.1879 & 2.4615 & 29.3764 & NR & NR & S \\
-Grover/14 & 27 & 12 & 0 & 51.0361 & 5.1980 & 67.0274 & NR & NR & S \\
-Grover/15 & 29 & 13 & 0 & 147.2099 & 12.6160 & 169.4513 & NR & NR & S \\
-Grover/16 & 31 & 14 & 0 & 406.6460 & 31.8784 & 450.6387 & NR & NR & S \\
-Grover/17 & 33 & 15 & 0 & TO & 86.1655 & TO & NR & NR & S \\
+\multicolumn{9}{@{}l}{\textbf{Bridge GHZ}} \\
+699 & 1399 & 2797 & S & -- & -- & -- & -- & -- \\
+899 & 1799 & 3597 & S & -- & -- & -- & -- & -- \\
+999 & 1999 & 3997 & S & -- & -- & -- & -- & -- \\
+1199 & 2399 & 4797 & S & -- & -- & -- & -- & -- \\
+1799 & 3599 & 7197 & S & -- & -- & -- & -- & -- \\
+2199 & 4399 & 8797 & S & -- & -- & -- & -- & -- \\
+2399 & 4799 & 9597 & S & -- & -- & -- & -- & -- \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Bridge phase error}} \\
+5 & 11 & 22 & U & 0.0040 & 0.0036 & 0.0059 & 0.1594 & 0.0907 \\
+6 & 13 & 26 & U & 0.0046 & 0.0040 & 0.0068 & 0.1503 & 0.0967 \\
+7 & 15 & 30 & U & 0.0055 & 0.0043 & 0.0080 & 0.1543 & 0.1086 \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Bridge logic error}} \\
+5 & 11 & 24 & U & 0.0040 & 0.0036 & 0.0063 & 0.1591 & 0.0915 \\
+6 & 13 & 29 & U & 0.0050 & 0.0039 & 0.0069 & 0.1517 & 0.0993 \\
+7 & 15 & 32 & U & 0.0054 & 0.0040 & 0.0081 & 0.1544 & 0.1115 \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Reqomp-MCX}} \\
+4 & 11 & 9 & U & 0.0043 & 0.0039 & 0.0048 & 0.1429 & 0.0755 \\
+5 & 13 & 11 & U & 0.0052 & 0.0039 & 0.0057 & 0.1546 & 0.0903 \\
+6 & 15 & 13 & U & 0.0077 & 0.0039 & 0.0067 & 0.1491 & 0.0949 \\
 \end{longtable}
 \endgroup
 
 \subsection{Parameterized ancilla-safety verification (RQ3)}
 
-We evaluate ancilla safety on unbounded-width circuit families from the
-AutoQ-Para experiments~\cite{swta}, using the circuit WTTs of its
-\href{https://github.com/QuantumFIT/AutoQ-Para/tree/e3a4718166069086a4923b48dfda7ae2f944a72e}{original artifact}.
+We use the original circuit WTTs of BV, Grover, Adder, QECC, and
+Heisenberg dynamics from AutoQ-Para~\cite{swta}
+(\href{https://github.com/QuantumFIT/AutoQ-Para/tree/e3a4718166069086a4923b48dfda7ae2f944a72e}{artifact}).
 The size parameter $n$ ranges over every admitted width, with $n\geq 0$
 for BV, $n\geq 3$ for Grover, $n\geq 1$ for Adder, and $n\geq 2$
 for QECC and Heisenberg. We check one Grover iteration and the
