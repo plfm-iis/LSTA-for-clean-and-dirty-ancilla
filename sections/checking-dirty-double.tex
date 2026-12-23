@@ -67,3 +67,15 @@ Conversely, if $U=V\otimes I_A$, it preserves every dirty basis label
 and the uniform superposition, so both checks pass.
 \qed
 \end{proof}
+
+\paragraph{Combining the two entailments.}
+The two register-wide checks can also be combined using a single selector
+qubit $B$. Let $R=\lvert0\rangle\!\langle0\rvert_B\otimes I_{DA}
++\lvert1\rangle\!\langle1\rvert_B\otimes Q$. We use one precondition
+and one postcondition with distinct selector colors: the $B=0$ branch
+encodes the computational-basis obligation, and the $B=1$ branch encodes
+the zero-input and zero-output obligation on $A$. Executing
+$R^\dagger (I_B\otimes U)R$ under this precondition satisfies the combined
+entailment exactly when both original entailments hold, since $B$ is
+preserved and selects disjoint color sequences. This variant adds one
+verification qubit and $2m$ controlled-Hadamard gates.
