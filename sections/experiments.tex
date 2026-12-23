@@ -51,8 +51,8 @@ over all admissible widths.
 We report one measurement per configuration in RQ1--RQ3, with a
 600-second timeout and a 12~GiB memory limit across all obligations.
 Fixed-width measurements run in at most two independent single-threaded
-streams. End-to-end wall times for RQ1 and RQ2 include circuit preparation. Each
-method in RQ2 stops at the first resource limit within a family. For RQ3,
+streams. End-to-end wall times for RQ1 and RQ2 include circuit preparation. Every circuit is attempted by each method, including larger instances
+after an earlier resource limit. For RQ3,
 we measure WTT execution and entailment times and record SWTA sizes.
 
 \subsection{Single-ancilla safety (RQ1)}
@@ -233,8 +233,7 @@ four AutoQ methods with QCEC and Quokka\# on all 51 full-register
 configurations. Here $n$ is the total circuit width and $m$ is the number
 of designated dirty ancillas. The expected safe verdicts follow the intended
 dirty-workspace constructions; the unsafe verdicts follow from the
-single-target violations reported in the original artifact. NR denotes
-larger instances not run after a resource limit. -- denotes pending results.
+single-target violations reported in the original artifact. -- denotes pending results.
 
 Table~\ref{tab:multi-cav-summary} reports the largest number of designated
 ancillas for which each method returns the expected verdict within the
@@ -250,8 +249,8 @@ common resource limits for each circuit family.
 \toprule
 Circuit & Cases & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# \\
 \midrule
-Grover & 7 & 8 & 16 & 18 & 13 & 8 & 2 \\
-Grover (one iteration) & 8 & 0 & 348 & 348 & 278 & 0 & 48 \\
+Grover & 7 & -- & 16 & 18 & -- & -- & -- \\
+Grover (one iteration) & 8 & -- & 348 & 348 & 278 & -- & -- \\
 MCX & 11 & -- & -- & 4998 & -- & -- & -- \\
 Adder & 9 & -- & -- & 2999 & -- & -- & -- \\
 Bridge GHZ & 7 & -- & -- & 2399 & -- & -- & -- \\
@@ -280,21 +279,21 @@ $m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{}
 \multicolumn{10}{@{}l}{\textbf{Grover}} \\
 2 & 7 & 120 & S & 0.0055 & 0.0063 & 0.0054 & 0.0088 & 0.1453 & 4.5880 \\
 3 & 9 & 215 & S & 0.0077 & 0.0092 & 0.0073 & 0.0197 & 0.1606 & TO \\
-4 & 11 & 404 & S & 0.0211 & 0.0165 & 0.0126 & 0.0510 & 0.2005 & NR \\
-8 & 19 & 3062 & S & 2.3787 & 0.1913 & 0.1381 & 1.5218 & 1.8288 & NR \\
-13 & 29 & 27281 & S & TO & 7.0157 & 4.1411 & 92.44 & TO & NR \\
-16 & 35 & 94088 & S & NR & 124.11 & 66.33 & TO & NR & NR \\
-18 & 39 & 210670 & S & NR & TO & 559.69 & NR & NR & NR \\
+4 & 11 & 404 & S & 0.0211 & 0.0165 & 0.0126 & 0.0510 & 0.2005 & -- \\
+8 & 19 & 3062 & S & 2.3787 & 0.1913 & 0.1381 & 1.5218 & 1.8288 & -- \\
+13 & 29 & 27281 & S & TO & 7.0157 & 4.1411 & 92.44 & TO & -- \\
+16 & 35 & 94088 & S & -- & 124.11 & 66.33 & TO & -- & -- \\
+18 & 39 & 210670 & S & -- & TO & 559.69 & -- & -- & -- \\
 \midrule
 \multicolumn{10}{@{}l}{\textbf{Grover (one iteration)}} \\
 48 & 99 & 734 & S & TO & 0.0710 & 0.0658 & 3.1888 & TO & 125.07 \\
-88 & 179 & 1334 & S & NR & 0.1716 & 0.1761 & 16.09 & NR & TO \\
-118 & 239 & 1784 & S & NR & 0.2902 & 0.3042 & 37.05 & NR & NR \\
-158 & 319 & 2384 & S & NR & 0.5010 & 0.5558 & 86.64 & NR & NR \\
-198 & 399 & 2984 & S & NR & 0.7656 & 0.8310 & 167.85 & NR & NR \\
-238 & 479 & 3584 & S & NR & 1.1016 & 1.2289 & 290.70 & NR & NR \\
-278 & 559 & 4184 & S & NR & 1.4736 & 1.6630 & 511.09 & NR & NR \\
-348 & 699 & 5234 & S & NR & 2.3864 & 2.8503 & TO & NR & NR \\
+88 & 179 & 1334 & S & -- & 0.1716 & 0.1761 & 16.09 & -- & TO \\
+118 & 239 & 1784 & S & -- & 0.2902 & 0.3042 & 37.05 & -- & -- \\
+158 & 319 & 2384 & S & -- & 0.5010 & 0.5558 & 86.64 & -- & -- \\
+198 & 399 & 2984 & S & -- & 0.7656 & 0.8310 & 167.85 & -- & -- \\
+238 & 479 & 3584 & S & -- & 1.1016 & 1.2289 & 290.70 & -- & -- \\
+278 & 559 & 4184 & S & -- & 1.4736 & 1.6630 & 511.09 & -- & -- \\
+348 & 699 & 5234 & S & -- & 2.3864 & 2.8503 & TO & -- & -- \\
 \end{longtable}
 \endgroup
 
@@ -315,9 +314,9 @@ $m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{}
 \endlastfoot
 \multicolumn{10}{@{}l}{\textbf{MCX}} \\
 98 & 199 & 392 & S & TO & 0.0414 & 0.0359 & 2.8108 & 11.83 & 11.58 \\
-298 & 599 & 1192 & S & NR & 0.2321 & 0.2149 & 63.14 & TO & 251.21 \\
-498 & 999 & 1992 & S & NR & 0.5482 & 0.6460 & 251.64 & NR & TO \\
-698 & 1399 & 2792 & S & NR & 1.0624 & 1.2065 & TO & NR & NR \\
+298 & 599 & 1192 & S & -- & 0.2321 & 0.2149 & 63.14 & TO & 251.21 \\
+498 & 999 & 1992 & S & -- & 0.5482 & 0.6460 & 251.64 & -- & TO \\
+698 & 1399 & 2792 & S & -- & 1.0624 & 1.2065 & TO & -- & -- \\
 798 & 1599 & 3192 & S & -- & -- & 1.5302 & -- & -- & -- \\
 898 & 1799 & 3592 & S & -- & -- & 1.9096 & -- & -- & -- \\
 998 & 1999 & 3992 & S & -- & -- & 2.4071 & -- & -- & -- \\
@@ -329,7 +328,7 @@ $m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{}
 \multicolumn{10}{@{}l}{\textbf{Adder}} \\
 6 & 13 & 45 & S & 0.0094 & 0.0039 & 0.0043 & 0.0087 & 0.1612 & 0.1239 \\
 299 & 599 & 2389 & S & TO & 0.4194 & 0.3604 & 114.32 & TO & 377.64 \\
-499 & 999 & 3989 & S & NR & 0.9085 & 1.1235 & 450.14 & NR & TO \\
+499 & 999 & 3989 & S & -- & 0.9085 & 1.1235 & 450.14 & -- & TO \\
 749 & 1499 & 5989 & S & -- & -- & 2.2655 & -- & -- & -- \\
 999 & 1999 & 7989 & S & -- & -- & 4.2059 & -- & -- & -- \\
 1499 & 2999 & 11989 & S & -- & -- & 9.4185 & -- & -- & -- \\
@@ -355,7 +354,7 @@ $m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{}
 \bottomrule
 \endlastfoot
 \multicolumn{10}{@{}l}{\textbf{Bridge GHZ}} \\
-699 & 1399 & 2797 & S & -- & -- & 1.2895 & -- & -- & -- \\
+699 & 1399 & 2797 & S & TO & 1.3435 & 1.2895 & -- & -- & -- \\
 899 & 1799 & 3597 & S & -- & -- & 2.1781 & -- & -- & -- \\
 999 & 1999 & 3997 & S & -- & -- & 2.7582 & -- & -- & -- \\
 1199 & 2399 & 4797 & S & -- & -- & 3.9736 & -- & -- & -- \\
