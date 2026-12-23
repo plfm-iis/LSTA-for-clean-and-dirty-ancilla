@@ -6,18 +6,18 @@ QCEC~3.12.0 with Qiskit~2.6.3, and Quokka\#~2.7.5 with GPMC (tolerance
 $10^{-12}$) on an Apple M6 (12 logical CPUs, 24~GiB RAM). The baselines
 follow Li et al.~\cite{li2026ancilla}, extended to mixed ancillas.
 
-For RQ1, we use all 57 distinct  circuits in the main and appendix
+For RQ1, we use all 57 distinct circuits in the main and appendix
 tables of the CAV~2026
 \href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla},
 covering arithmetic, search, and random circuits for
-a direct cross-tool comparison. Following the original experimental setup, we verify the same single ancilla specified in the CAV 2026 artifact for each circuit. Since AutoQ supports a restricted set of rotation
+a direct cross-tool comparison. Following the original experimental setup, we verify the same single ancilla specified in the CAV~2026 artifact for each circuit. Since AutoQ supports a restricted set of rotation
 angles, we replace unsupported rotations with nearby supported angles
 that preserve the expected ancilla-safety classification, or
 with equivalent gate sequences up to global phase.
 For example, we replace $R_z(0.81)$ with a $T$ gate and
-implement $R_x(-\pi/4)$ as $HT^\dagger H$. All tools use the resulting circuits (48
-unchanged,, nine modified), preserving 45 dirty-safe, 6 clean-only,
-and 6 violating both properties.
+implement $R_x(-\pi/4)$ as $HT^\dagger H$. All tools use the resulting
+57 circuits (48 unchanged and nine modified). Of the 57 target ancillas,
+45 are dirty-safe, 6 are clean-safe only, and 6 violate both properties.
 
 For RQ2, varying $m=2,4,8$ dirty targets on fixed CAV MCX, adder,
 and Grover circuits yields 21 configurations and isolates the effect
