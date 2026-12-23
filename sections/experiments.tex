@@ -1,5 +1,20 @@
 \section{Experimental Evaluation}\label{sec:evaluation}
 
+\subsection{Research questions}
+
+\begin{description}
+\item[\textbf{RQ1 (Single-ancilla safety).}]
+How does AutoQ compare with QCEC and Quokka\# in verifying clean and
+dirty safety for an individual ancilla?
+\item[\textbf{RQ2 (Multiple dirty ancillas).}]
+How do \methodSingle{}, \methodTwo{}, and \methodTwoM{} scale with
+the number of dirty ancillas and circuit size, compared with the
+external baselines?
+\item[\textbf{RQ3 (Parameterized verification).}]
+Can AutoQ verify clean and dirty ancilla safety for whole circuit
+families without fixing the number of qubits?
+\end{description}
+
 \subsection{Experimental setup}
 We run Release AutoQ (SWTA and automatic qubit ordering), serial MQT
 QCEC~3.12.0 with Qiskit~2.6.3, and Quokka\#~2.7.5 with GPMC (tolerance
@@ -38,21 +53,6 @@ resource limit. Matching archived CAV measurements are reused and
 new baseline tool streams run concurrently. Symbolic timings use
 medians of three sequential runs, reporting WTT execution, entailment, and SWTA
 sizes. We also profile the verification stages and Grover iterations.
-
-\subsection{Research questions}
-
-\begin{description}
-\item[\textbf{RQ1 (Single-ancilla safety).}]
-How does AutoQ compare with QCEC and Quokka\# in verifying clean and
-dirty safety for an individual ancilla?
-\item[\textbf{RQ2 (Multiple dirty ancillas).}]
-How do \methodSingle{}, \methodTwo{}, and \methodTwoM{} scale with
-the number of dirty ancillas and circuit size, compared with the
-external baselines?
-\item[\textbf{RQ3 (Parameterized verification).}]
-Can AutoQ verify clean and dirty ancilla safety for whole circuit
-families without fixing the number of qubits?
-\end{description}
 
 \subsection{Single-ancilla safety (RQ1)}
 
