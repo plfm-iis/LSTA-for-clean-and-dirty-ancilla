@@ -1,21 +1,23 @@
 \section{Experimental Evaluation}\label{sec:evaluation}
 
-\subsection{Experimental setup}
-We run Release AutoQ (SWTA and automatic qubit ordering), serial MQT
+\paragraph{Experimental setup}
+We implment our technique on top of AutoQ 2.0 and compare it with MQT
 QCEC~3.12.0 with Qiskit~2.6.3, and Quokka\#~2.7.5 with GPMC (tolerance
 $10^{-12}$) on an Apple M6 (12 logical CPUs, 24~GiB RAM). The baselines
 follow Li et al.~\cite{li2026ancilla}, extended to mixed ancillas.
 
-For RQ1, we select 57 distinct circuits from the main and appendix
+For RQ1, we use all 57 distinct circuits from the main and appendix
 tables of the CAV~2026
 \href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla},
 covering arithmetic, search, and random circuits (5--9999 qubits) for
-a direct cross-tool comparison. We check exactly one manifest-specified
-ancilla per circuit. Since AutoQ supports a restricted set of rotation
-angles, we replace unsupported rotations in nine circuits with supported angles
-or equivalent gate sequences. All tools use the resulting circuits (48
-unchanged, nine modified), preserving 45 dirty-safe, six clean-only,
-and six targets violating both properties.
+a direct cross-tool comparison. Following the original experimental setup, we verify the same single ancilla specified in the CAV 2026 artifact for each circuit. Since AutoQ supports a restricted set of rotation
+angles, we replace unsupported rotations with nearby supported angles
+that preserve the expected ancilla-safety classification, or
+with equivalent gate sequences up to global phase.
+For example, we replace $R_z(0.81)$ with a $T$ gate and
+implement $R_x(-\pi/4)$ as $HT^\dagger H$. All tools use the 48
+unchanged and nine modified circuits, preserving 45 dirty-safe, six clean-only,
+and six violating both properties.
 
 For RQ2, varying $m=2,4,8$ dirty targets on fixed CAV MCX, adder,
 and Grover circuits yields 21 configurations and isolates the effect
