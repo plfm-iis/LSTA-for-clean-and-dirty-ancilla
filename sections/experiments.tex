@@ -8,7 +8,7 @@ for multiple dirty ancillas.
 \paragraph{Research questions.} We address three questions.
 \begin{description}
 \item[\textbf{RQ1 (Single-ancilla verification).}]
-How does our implementation compare with QCEC, Quokka\#, and SliQEC
+How does our implementation compare with QCEC, Quokka\#, SliQEC, and QuPRS
 in terms of verification time and completion rate for clean
 and dirty safety of a single ancilla?
 \item[\textbf{RQ2 (Multiple dirty ancillas).}]
@@ -21,7 +21,7 @@ for parameterized circuit families across all admissible sizes?
 \end{description}
 
 \paragraph{Experimental setup.} Our approach is implemented in AutoQ and evaluated against serial MQT
-QCEC~3.12.0, Quokka\#~2.7.5, and SliQEC. The experiments ran on
+QCEC~3.12.0, Quokka\#~2.7.5, SliQEC, and QuPRS. The experiments ran on
 a Linux server with two AMD EPYC 7742 processors (128 physical cores,
 256 logical CPUs) and 2~TiB RAM. QCEC and Quokka\# follow the verification
 procedures of Li et al.~\cite{li2026ancilla}, checking each designated ancilla individually.
@@ -31,26 +31,32 @@ Both SliQEC modes use revision
 SliQEC-N uses native strong partial equivalence~\cite{chen2022partial}.
 We compare the circuit with itself and designate the targets as reverted
 clean ancillas or dirty ancillas, so the restoration checks determine the
-verdict. SliQEC-G uses guarded full equivalence~\cite{wei2022bdd}.
-For a target Pauli $P$, it compares $I\otimes U$ with
+verdict. SliQEC-G uses full equivalence~\cite{wei2022bdd}. We use the same
+selector construction for SliQEC-G and QuPRS~\cite{huang2026equivalence}.
+For a Pauli $P$ on a target qubit, we compare $I\otimes U$ with
 $C(P)(I\otimes U)C(P)$, where $C(P)$ applies $P$ when a fresh selector is
-one. The common zero-selector block is $U$ in both circuits, so
-equivalence up to global phase implies $PUP=U$ exactly. SliQEC-G uses one
-$Z$ comparison for a clean target and both $Z$ and $X$ comparisons per
-dirty target.
+one. The zero-selector block is $U$ in both circuits, so equivalence up
+to global phase implies $PUP=U$ exactly. Both tools check $Z$ for a
+clean target and $Z$ and $X$ for each dirty target.
 
-For RQ1, we use all 57 distinct circuits in the main and appendix
+We run \href{https://github.com/PhysicsQoo/QuPRS/tree/v0.18.7}{QuPRS~0.18.7}
+in hybrid mode with the Rust backend and the Difference strategy.
+We set the reduction tolerance to zero. When reduction is inconclusive,
+QuPRS uses weighted model counting with GPMC and a projective
+Hilbert--Schmidt distance threshold of $10^{-8}$. These
+verdicts are numerical estimates.
+
+For RQ1, we use all 57 distinct circuits from the main and appendix
 tables of the CAV~2026
-\href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla},
-covering arithmetic, search, and random circuits for
-a direct cross-tool comparison. Following the original experimental setup, we verify the same single ancilla specified in the CAV~2026 artifact for each circuit. Since AutoQ supports a restricted set of rotation
-angles, we replace unsupported rotations with nearby supported angles
-that preserve the expected ancilla-safety classification, or
-with equivalent gate sequences up to global phase.
-For example, we replace $R_z(0.81)$ with a $T$ gate and
-implement $R_x(-\pi/4)$ as $HT^\dagger H$. All tools use the resulting
-57 circuits (48 unchanged and nine modified). Of the 57 target ancillas,
-45 are dirty-safe, 6 are clean-safe only, and 6 violate both properties.
+\href{https://github.com/veriq-toolkit/Ancilla-Safety/tree/dfbc52645fe7381be66392661740e2be3425a4a9}{artifact}~\cite{li2026ancilla}.
+Each check targets the single ancilla specified in the artifact.
+In nine circuits, we replace rotations unsupported by AutoQ with nearby
+supported angles that preserve the expected safety classification or with
+gate sequences equivalent up to global phase. For example, we replace
+$R_z(0.81)$ with $T$ and implement $R_x(-\pi/4)$ as $HT^\dagger H$.
+All tools use the same 48 original and nine modified circuits. Of the
+57 targets, 45 are dirty-safe, 6 are clean-safe only, and 6 violate both
+properties.
 
 For RQ2, we use all circuits from the same CAV~2026 artifact with a
 dedicated, scalable ancilla register, yielding 51 circuits across eight
@@ -61,248 +67,246 @@ Heisenberg dynamics. We examine candidate ancilla roles in each circuit,
 yielding eleven configurations checked for both clean and dirty safety
 over all admissible widths.
 
-We report one measurement per configuration in RQ1--RQ3, with a
-600-second timeout and a 12~GiB memory limit across all obligations.
-In RQ1 and RQ2, the two SliQEC modes run in separate campaigns with up to
-80 single-threaded jobs. The other methods run with up to 128 jobs. In
-each campaign, jobs are pinned to distinct physical cores. The resource
-limits apply to each complete job, including all SliQEC-G comparisons for
-one circuit and property. End-to-end wall times include circuit preparation.
-Every instance is attempted by each method. RQ3 runs sequentially and reports WTT
-execution and entailment times and SWTA sizes.
+Each configuration is measured once, with a 600-second timeout and a
+12~GiB memory limit per circuit and property. In RQ1 and RQ2, each SliQEC
+mode and QuPRS run in separate campaigns with up to 80 concurrent jobs.
+The other methods use up to 128 jobs. Each job runs on a distinct physical
+core. The limits apply to the entire job,
+including all $2m$ comparisons for $m$ dirty targets in SliQEC-G and QuPRS. Wall times include circuit
+preparation and, for QuPRS, Python startup. Each method attempts every
+instance. RQ3 runs sequentially and reports WTT execution and entailment
+times and SWTA sizes.
 
 \subsection{Single-ancilla safety (RQ1)}
 
-On the 57 CAV circuits, we compare AutoQ's clean and four dirty checks with
-QCEC, Quokka\#, and both SliQEC modes using the original single-ancilla
-targets.
-Table~\ref{tab:single-target-results} reports completion counts.
-Tables~\ref{tab:rq1-grover}--\ref{tab:rq1-other} give the individual
-execution times. Each circuit has a clean (C) and a dirty (D) timing row.
-S and U stand for expected safety and unsafety, with verdicts ordered
-clean/dirty.
-An asterisk marks circuits with adjusted rotation angles. TO and MO
-denote timeout and memory limit, respectively. All 571 completed checks
-agree with the expected verdicts. Each AutoQ method completes 56 of 57
-instances, with the remaining instance reaching the timeout. SliQEC-G
-completes all 48 checks completed by SliQEC-N and 33 additional checks.
+Table~\ref{tab:single-target-results} reports completion counts for the
+57 single-target circuits. Tables~\ref{tab:rq1-grover}--\ref{tab:rq1-other}
+give end-to-end times. The Test/Exp. column gives the test (C for clean,
+D for dirty) and expected verdict (S for safe, U for unsafe). An asterisk
+marks an adjusted circuit. TO and MO denote timeout and memory limit,
+respectively. All 685 completed checks agree with the expected verdicts.
+
+QuPRS completes all 57 clean and all 57 dirty checks. Each AutoQ method
+completes 56 of 57, timing out on the 39-qubit Grover circuit. QuPRS
+checks this circuit in 15.65 seconds for clean safety and 18.78 seconds
+for dirty safety using reduction alone. On the 56 shared instances per
+property, the median ratio of QuPRS time to AutoQ time is 4.00 for clean
+safety and 4.77 for dirty safety using \methodTwoSelector{} in AutoQ.
+SliQEC-G completes all 48 checks completed by SliQEC-N and 33 additional
+checks.
 
 \begin{table}[!ht]
-\caption{Single-target verification on the 57 CAV circuits, including nine rotation-adjusted circuits.}
+\caption{Completed single-target checks on 57 circuits per property.}
 \label{tab:single-target-results}
 \centering
-\small
-\begin{tabular}{@{}lrr@{}}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-Tool or method & Clean & Dirty \\
+& \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){2-6}\cmidrule(lr){9-10}
+Property & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
-AutoQ clean & 56/57 & -- \\
-\methodSingle{} & -- & 56/57 \\
-\methodTwo{} & -- & 56/57 \\
-\methodTwoSelector{} & -- & 56/57 \\
-\methodTwoM{} & -- & 56/57 \\
-QCEC & 34/57 & 29/57 \\
-Quokka\# & 50/57 & 49/57 \\
-SliQEC-N & 24/57 & 24/57 \\
-SliQEC-G & 41/57 & 40/57 \\
+Clean & 56/57 & -- & -- & -- & -- & 34/57 & 50/57 & 24/57 & 41/57 & 57/57 \\
+Dirty & -- & 56/57 & 56/57 & 56/57 & 56/57 & 29/57 & 49/57 & 24/57 & 40/57 & 57/57 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begingroup
 \scriptsize
-\setlength{\tabcolsep}{1.25pt}
-\begin{longtable}{@{}rrllcrrrrrrrrr@{}}
+\setlength{\tabcolsep}{0.88pt}
+\begin{longtable}{@{}rrlcrrrrrrrrrr@{}}
 \caption{Single-ancilla verification: Grover circuits. End-to-end time (s).}\label{tab:rq1-grover}\\
 \toprule
-& & & & & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} \\
-\cmidrule(lr){6-10}\cmidrule(l){13-14}
-$n$ & Gates & Target & Exp. & Test & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G \\
+& & & Test/ & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){5-9}\cmidrule(lr){12-13}
+$n$ & Gates & Target & Exp. & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endfirsthead
 \toprule
-& & & & & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} \\
-\cmidrule(lr){6-10}\cmidrule(l){13-14}
-$n$ & Gates & Target & Exp. & Test & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G \\
+& & & Test/ & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){5-9}\cmidrule(lr){12-13}
+$n$ & Gates & Target & Exp. & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
 \multicolumn{14}{@{}l}{\textbf{Grover}} \\*
-7 & 120 & \texttt{anc[0]} & S/S & C & 0.1394 & & & & & 3.6574 & 1.8423 & 1.3522 & 0.3208 \\*
-& & & & D & & 0.1145 & 0.1226 & 0.1175 & 0.1285 & 3.5569 & 10.69 & 1.3574 & 0.3381 \\[1pt]
-9 & 215 & \texttt{anc[0]} & S/S & C & 0.0907 & & & & & 3.8678 & 65.01 & 1.1949 & 0.3547 \\*
-& & & & D & & 0.1329 & 0.1982 & 0.1194 & 0.1731 & 3.8041 & TO & 1.6901 & 0.3757 \\[1pt]
-11 & 404 & \texttt{anc[0]} & S/S & C & 0.1415 & & & & & 2.3811 & TO & 3.2550 & 0.3860 \\*
-& & & & D & & 0.1424 & 0.1925 & 0.1410 & 0.2161 & 4.5079 & TO & 1.7665 & 0.4675 \\[1pt]
-19 & 3062 & \texttt{anc[0]} & S/S & C & 0.4896 & & & & & 10.10 & TO & 147.58 & 2.5399 \\*
-& & & & D & & 0.5235 & 0.9188 & 0.5025 & 0.8898 & 24.52 & TO & 147.43 & 3.9278 \\[1pt]
-29 & 27281 & \texttt{anc[0]} & S/S & C & 11.16 & & & & & TO & TO & TO & 94.20 \\*
-& & & & D & & 11.22 & 21.50 & 11.23 & 21.96 & TO & TO & TO & 178.55 \\[1pt]
-35 & 94088 & \texttt{anc[0]} & S/S & C & 135.81 & & & & & TO & MO & TO & TO \\*
-& & & & D & & 136.70 & 261.87 & 138.22 & 261.87 & TO & MO & TO & TO \\[1pt]
-39 & 210670 & \texttt{anc[0]} & S/S & C & TO & & & & & TO & MO & TO & TO \\*
-& & & & D & & TO & TO & TO & TO & TO & MO & TO & TO \\[1pt]
+7 & 120 & \texttt{anc[0]} & C/S & 0.1394 & & & & & 3.6574 & 1.8423 & 1.3522 & 0.3208 & 2.8687 \\*
+& & & D/S & & 0.1145 & 0.1226 & 0.1175 & 0.1285 & 3.5569 & 10.69 & 1.3574 & 0.3381 & 5.0976 \\[1pt]
+9 & 215 & \texttt{anc[0]} & C/S & 0.0907 & & & & & 3.8678 & 65.01 & 1.1949 & 0.3547 & 4.8288 \\*
+& & & D/S & & 0.1329 & 0.1982 & 0.1194 & 0.1731 & 3.8041 & TO & 1.6901 & 0.3757 & 2.4317 \\[1pt]
+11 & 404 & \texttt{anc[0]} & C/S & 0.1415 & & & & & 2.3811 & TO & 3.2550 & 0.3860 & 5.2200 \\*
+& & & D/S & & 0.1424 & 0.1925 & 0.1410 & 0.2161 & 4.5079 & TO & 1.7665 & 0.4675 & 4.9006 \\[1pt]
+19 & 3062 & \texttt{anc[0]} & C/S & 0.4896 & & & & & 10.10 & TO & 147.58 & 2.5399 & 12.04 \\*
+& & & D/S & & 0.5235 & 0.9188 & 0.5025 & 0.8898 & 24.52 & TO & 147.43 & 3.9278 & 12.10 \\[1pt]
+29 & 27281 & \texttt{anc[0]} & C/S & 11.16 & & & & & TO & TO & TO & 94.20 & 12.44 \\*
+& & & D/S & & 11.22 & 21.50 & 11.23 & 21.96 & TO & TO & TO & 178.55 & 12.72 \\[1pt]
+35 & 94088 & \texttt{anc[0]} & C/S & 135.81 & & & & & TO & MO & TO & TO & 13.51 \\*
+& & & D/S & & 136.70 & 261.87 & 138.22 & 261.87 & TO & MO & TO & TO & 14.77 \\[1pt]
+39 & 210670 & \texttt{anc[0]} & C/S & TO & & & & & TO & MO & TO & TO & 15.65 \\*
+& & & D/S & & TO & TO & TO & TO & TO & MO & TO & TO & 18.78 \\[1pt]
 \midrule
 \multicolumn{14}{@{}l}{\textbf{Grover (one iteration)}} \\*
-99 & 734 & \texttt{anc[0]} & S/S & C & 0.2037 & & & & & TO & 4.1959 & 18.46 & 2.8640 \\*
-& & & & D & & 0.1900 & 0.3445 & 0.1912 & 0.3358 & TO & 8.4266 & 45.35 & 1.5892 \\[1pt]
-179 & 1334 & \texttt{anc[0]} & S/S & C & 0.4930 & & & & & TO & 11.87 & TO & 32.18 \\*
-& & & & D & & 0.5037 & 0.8774 & 0.5358 & 0.8512 & MO & 24.03 & TO & 43.13 \\[1pt]
-239 & 1784 & \texttt{anc[0]} & S/S & C & 0.7778 & & & & & MO & 24.17 & TO & 149.25 \\*
-& & & & D & & 0.7735 & 1.5891 & 0.8050 & 1.5353 & MO & 48.18 & TO & 107.53 \\[1pt]
-319 & 2384 & \texttt{anc[0]} & S/S & C & 1.4074 & & & & & TO & 40.66 & TO & 121.71 \\*
-& & & & D & & 1.4119 & 2.6115 & 1.4214 & 2.6024 & MO & 79.02 & TO & 171.36 \\[1pt]
-399 & 2984 & \texttt{anc[0]} & S/S & C & 2.0157 & & & & & MO & 61.84 & TO & TO \\*
-& & & & D & & 2.1259 & 3.9653 & 2.1662 & 4.2233 & MO & 126.91 & TO & TO \\[1pt]
-479 & 3584 & \texttt{anc[0]} & S/S & C & 3.1557 & & & & & MO & 92.94 & TO & TO \\*
-& & & & D & & 3.0096 & 5.6111 & 2.9293 & 5.9110 & TO & 182.35 & TO & TO \\[1pt]
-559 & 4184 & \texttt{anc[0]} & S/S & C & 4.2077 & & & & & TO & 126.23 & TO & 328.08 \\*
-& & & & D & & 4.4071 & 7.9952 & 4.2249 & 8.1303 & TO & 245.30 & TO & 475.48 \\[1pt]
-699 & 5234 & \texttt{anc[0]} & S/S & C & 6.5693 & & & & & MO & 213.58 & TO & 248.82 \\*
-& & & & D & & 6.6582 & 12.54 & 6.2307 & 12.37 & MO & 374.84 & TO & 389.10 \\[1pt]
+99 & 734 & \texttt{anc[0]} & C/S & 0.2037 & & & & & TO & 4.1959 & 18.46 & 2.8640 & 4.9053 \\*
+& & & D/S & & 0.1900 & 0.3445 & 0.1912 & 0.3358 & TO & 8.4266 & 45.35 & 1.5892 & 2.7622 \\[1pt]
+179 & 1334 & \texttt{anc[0]} & C/S & 0.4930 & & & & & TO & 11.87 & TO & 32.18 & 2.7068 \\*
+& & & D/S & & 0.5037 & 0.8774 & 0.5358 & 0.8512 & MO & 24.03 & TO & 43.13 & 5.0494 \\[1pt]
+239 & 1784 & \texttt{anc[0]} & C/S & 0.7778 & & & & & MO & 24.17 & TO & 149.25 & 2.8190 \\*
+& & & D/S & & 0.7735 & 1.5891 & 0.8050 & 1.5353 & MO & 48.18 & TO & 107.53 & 5.1460 \\[1pt]
+319 & 2384 & \texttt{anc[0]} & C/S & 1.4074 & & & & & TO & 40.66 & TO & 121.71 & 5.3296 \\*
+& & & D/S & & 1.4119 & 2.6115 & 1.4214 & 2.6024 & MO & 79.02 & TO & 171.36 & 5.3224 \\[1pt]
+399 & 2984 & \texttt{anc[0]} & C/S & 2.0157 & & & & & MO & 61.84 & TO & TO & 4.7113 \\*
+& & & D/S & & 2.1259 & 3.9653 & 2.1662 & 4.2233 & MO & 126.91 & TO & TO & 4.7921 \\[1pt]
+479 & 3584 & \texttt{anc[0]} & C/S & 3.1557 & & & & & MO & 92.94 & TO & TO & 12.42 \\*
+& & & D/S & & 3.0096 & 5.6111 & 2.9293 & 5.9110 & TO & 182.35 & TO & TO & 12.89 \\[1pt]
+559 & 4184 & \texttt{anc[0]} & C/S & 4.2077 & & & & & TO & 126.23 & TO & 328.08 & 8.3052 \\*
+& & & D/S & & 4.4071 & 7.9952 & 4.2249 & 8.1303 & TO & 245.30 & TO & 475.48 & 8.6316 \\[1pt]
+699 & 5234 & \texttt{anc[0]} & C/S & 6.5693 & & & & & MO & 213.58 & TO & 248.82 & 8.4238 \\*
+& & & D/S & & 6.6582 & 12.54 & 6.2307 & 12.37 & MO & 374.84 & TO & 389.10 & 9.0376 \\[1pt]
 \end{longtable}
 \endgroup
 
 \begingroup
 \scriptsize
-\setlength{\tabcolsep}{1.25pt}
-\begin{longtable}{@{}rrllcrrrrrrrrr@{}}
+\setlength{\tabcolsep}{0.88pt}
+\begin{longtable}{@{}rrlcrrrrrrrrrr@{}}
 \caption{Single-ancilla verification: Arithmetic circuits. End-to-end time (s).}\label{tab:rq1-arithmetic}\\
 \toprule
-& & & & & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} \\
-\cmidrule(lr){6-10}\cmidrule(l){13-14}
-$n$ & Gates & Target & Exp. & Test & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G \\
+& & & Test/ & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){5-9}\cmidrule(lr){12-13}
+$n$ & Gates & Target & Exp. & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endfirsthead
 \toprule
-& & & & & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} \\
-\cmidrule(lr){6-10}\cmidrule(l){13-14}
-$n$ & Gates & Target & Exp. & Test & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G \\
+& & & Test/ & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){5-9}\cmidrule(lr){12-13}
+$n$ & Gates & Target & Exp. & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
 \multicolumn{14}{@{}l}{\textbf{MCX}} \\*
-199 & 392 & \texttt{anc[0]} & S/S & C & 0.1565 & & & & & 4.7988 & 0.9313 & 23.57 & 21.35 \\*
-& & & & D & & 0.1954 & 0.2688 & 0.1309 & 0.2496 & 6.7621 & 0.9994 & 23.20 & 40.11 \\[1pt]
-599 & 1192 & \texttt{anc[0]} & S/S & C & 0.4435 & & & & & 18.51 & 3.2254 & TO & 209.87 \\*
-& & & & D & & 0.5022 & 0.8946 & 0.5163 & 0.8831 & 48.89 & 4.3801 & TO & 345.35 \\[1pt]
-999 & 1992 & \texttt{anc[0]} & S/S & C & 1.1290 & & & & & 61.78 & 8.1424 & TO & 83.33 \\*
-& & & & D & & 1.1935 & 2.2256 & 1.2226 & 2.2466 & 154.73 & 10.98 & TO & 85.81 \\[1pt]
-1399 & 2792 & \texttt{anc[0]} & S/S & C & 2.1998 & & & & & 120.93 & 14.50 & TO & 144.51 \\*
-& & & & D & & 2.1563 & 4.0328 & 2.2273 & 4.2202 & 266.30 & 20.07 & TO & 467.82 \\[1pt]
-1599 & 3192 & \texttt{anc[0]} & S/S & C & 2.7743 & & & & & 155.27 & 18.94 & TO & 339.28 \\*
-& & & & D & & 2.7747 & 5.2014 & 2.7946 & 5.5004 & 410.22 & 27.15 & TO & 515.74 \\[1pt]
-1799 & 3592 & \texttt{anc[0]} & S/S & C & 3.4689 & & & & & 198.64 & 23.98 & TO & 420.55 \\*
-& & & & D & & 3.4727 & 6.9220 & 3.4227 & 6.4470 & 491.50 & 33.19 & TO & TO \\[1pt]
-1999 & 3992 & \texttt{anc[0]} & S/S & C & 4.6071 & & & & & 234.03 & 30.16 & TO & 246.87 \\*
-& & & & D & & 4.1019 & 8.1858 & 4.2958 & 8.5895 & TO & 41.45 & TO & 362.47 \\[1pt]
-3999 & 7992 & \texttt{anc[0]} & S/S & C & 17.04 & & & & & TO & 140.85 & TO & TO \\*
-& & & & D & & 17.44 & 35.54 & 18.02 & 36.74 & TO & 193.35 & TO & TO \\[1pt]
-5999 & 11992 & \texttt{anc[0]} & S/S & C & 40.55 & & & & & TO & 307.07 & TO & TO \\*
-& & & & D & & 41.37 & 78.53 & 45.65 & 84.17 & TO & 421.39 & TO & TO \\[1pt]
-7999 & 15992 & \texttt{anc[0]} & S/S & C & 81.16 & & & & & TO & MO & TO & TO \\*
-& & & & D & & 74.55 & 143.48 & 73.44 & 161.80 & TO & MO & TO & TO \\[1pt]
-9999 & 19992 & \texttt{anc[0]} & S/S & C & 137.52 & & & & & TO & MO & TO & TO \\*
-& & & & D & & 126.90 & 248.25 & 133.00 & 236.45 & TO & MO & TO & TO \\[1pt]
+199 & 392 & \texttt{anc[0]} & C/S & 0.1565 & & & & & 4.7988 & 0.9313 & 23.57 & 21.35 & 4.8487 \\*
+& & & D/S & & 0.1954 & 0.2688 & 0.1309 & 0.2496 & 6.7621 & 0.9994 & 23.20 & 40.11 & 4.9891 \\[1pt]
+599 & 1192 & \texttt{anc[0]} & C/S & 0.4435 & & & & & 18.51 & 3.2254 & TO & 209.87 & 2.7677 \\*
+& & & D/S & & 0.5022 & 0.8946 & 0.5163 & 0.8831 & 48.89 & 4.3801 & TO & 345.35 & 5.2811 \\[1pt]
+999 & 1992 & \texttt{anc[0]} & C/S & 1.1290 & & & & & 61.78 & 8.1424 & TO & 83.33 & 5.1968 \\*
+& & & D/S & & 1.1935 & 2.2256 & 1.2226 & 2.2466 & 154.73 & 10.98 & TO & 85.81 & 5.5659 \\[1pt]
+1399 & 2792 & \texttt{anc[0]} & C/S & 2.1998 & & & & & 120.93 & 14.50 & TO & 144.51 & 4.3367 \\*
+& & & D/S & & 2.1563 & 4.0328 & 2.2273 & 4.2202 & 266.30 & 20.07 & TO & 467.82 & 4.4926 \\[1pt]
+1599 & 3192 & \texttt{anc[0]} & C/S & 2.7743 & & & & & 155.27 & 18.94 & TO & 339.28 & 12.95 \\*
+& & & D/S & & 2.7747 & 5.2014 & 2.7946 & 5.5004 & 410.22 & 27.15 & TO & 515.74 & 13.94 \\[1pt]
+1799 & 3592 & \texttt{anc[0]} & C/S & 3.4689 & & & & & 198.64 & 23.98 & TO & 420.55 & 13.40 \\*
+& & & D/S & & 3.4727 & 6.9220 & 3.4227 & 6.4470 & 491.50 & 33.19 & TO & TO & 14.47 \\[1pt]
+1999 & 3992 & \texttt{anc[0]} & C/S & 4.6071 & & & & & 234.03 & 30.16 & TO & 246.87 & 8.6393 \\*
+& & & D/S & & 4.1019 & 8.1858 & 4.2958 & 8.5895 & TO & 41.45 & TO & 362.47 & 9.3969 \\[1pt]
+3999 & 7992 & \texttt{anc[0]} & C/S & 17.04 & & & & & TO & 140.85 & TO & TO & 18.88 \\*
+& & & D/S & & 17.44 & 35.54 & 18.02 & 36.74 & TO & 193.35 & TO & TO & 24.14 \\[1pt]
+5999 & 11992 & \texttt{anc[0]} & C/S & 40.55 & & & & & TO & 307.07 & TO & TO & 26.82 \\*
+& & & D/S & & 41.37 & 78.53 & 45.65 & 84.17 & TO & 421.39 & TO & TO & 39.57 \\[1pt]
+7999 & 15992 & \texttt{anc[0]} & C/S & 81.16 & & & & & TO & MO & TO & TO & 39.89 \\*
+& & & D/S & & 74.55 & 143.48 & 73.44 & 161.80 & TO & MO & TO & TO & 64.58 \\[1pt]
+9999 & 19992 & \texttt{anc[0]} & C/S & 137.52 & & & & & TO & MO & TO & TO & 59.01 \\*
+& & & D/S & & 126.90 & 248.25 & 133.00 & 236.45 & TO & MO & TO & TO & 104.39 \\[1pt]
 \midrule
 \multicolumn{14}{@{}l}{\textbf{Adder}} \\*
-13 & 45 & \texttt{anc[0]} & S/S & C & 0.1176 & & & & & 3.3214 & 0.8213 & 1.3354 & 0.3118 \\*
-& & & & D & & 0.1083 & 0.1251 & 0.0654 & 0.1273 & 3.6834 & 0.8781 & 1.2633 & 0.3431 \\[1pt]
-599 & 2389 & \texttt{anc[0]} & S/S & C & 0.8146 & & & & & 45.37 & 2.1847 & TO & 230.40 \\*
-& & & & D & & 0.7932 & 1.4542 & 0.8200 & 1.5163 & 93.94 & 3.9486 & TO & 340.76 \\[1pt]
-999 & 3989 & \texttt{anc[0]} & S/S & C & 1.9551 & & & & & 132.82 & 4.9353 & TO & 84.44 \\*
-& & & & D & & 2.1198 & 4.1296 & 2.3071 & 4.0303 & 282.15 & 9.4226 & TO & 261.41 \\[1pt]
-1499 & 5989 & \texttt{anc[0]} & S/S & C & 4.5563 & & & & & 282.84 & 10.43 & TO & 393.52 \\*
-& & & & D & & 4.4890 & 9.5585 & 4.8730 & 8.8430 & TO & 20.41 & TO & 584.85 \\[1pt]
-1999 & 7989 & \texttt{anc[0]} & S/S & C & 8.2939 & & & & & 491.88 & 18.90 & TO & TO \\*
-& & & & D & & 8.8876 & 16.84 & 8.7475 & 15.37 & TO & 35.51 & TO & TO \\[1pt]
-2999 & 11989 & \texttt{anc[0]} & S/S & C & 19.57 & & & & & TO & 45.06 & TO & TO \\*
-& & & & D & & 18.81 & 35.07 & 19.13 & 37.84 & TO & 86.80 & TO & TO \\[1pt]
-3999 & 15989 & \texttt{anc[0]} & S/S & C & 34.38 & & & & & TO & 85.50 & TO & TO \\*
-& & & & D & & 39.14 & 65.03 & 39.62 & 69.34 & TO & 171.71 & TO & TO \\[1pt]
-4999 & 19989 & \texttt{anc[0]} & S/S & C & 64.57 & & & & & TO & 133.87 & TO & TO \\*
-& & & & D & & 53.45 & 101.01 & 55.92 & 118.59 & TO & 250.68 & TO & TO \\[1pt]
-5999 & 23989 & \texttt{anc[0]} & S/S & C & 78.95 & & & & & TO & 207.52 & TO & TO \\*
-& & & & D & & 80.36 & 152.63 & 77.18 & 194.57 & TO & 336.92 & TO & TO \\[1pt]
+13 & 45 & \texttt{anc[0]} & C/S & 0.1176 & & & & & 3.3214 & 0.8213 & 1.3354 & 0.3118 & 5.3023 \\*
+& & & D/S & & 0.1083 & 0.1251 & 0.0654 & 0.1273 & 3.6834 & 0.8781 & 1.2633 & 0.3431 & 5.1693 \\[1pt]
+599 & 2389 & \texttt{anc[0]} & C/S & 0.8146 & & & & & 45.37 & 2.1847 & TO & 230.40 & 3.3072 \\*
+& & & D/S & & 0.7932 & 1.4542 & 0.8200 & 1.5163 & 93.94 & 3.9486 & TO & 340.76 & 5.6338 \\[1pt]
+999 & 3989 & \texttt{anc[0]} & C/S & 1.9551 & & & & & 132.82 & 4.9353 & TO & 84.44 & 8.2635 \\*
+& & & D/S & & 2.1198 & 4.1296 & 2.3071 & 4.0303 & 282.15 & 9.4226 & TO & 261.41 & 13.49 \\[1pt]
+1499 & 5989 & \texttt{anc[0]} & C/S & 4.5563 & & & & & 282.84 & 10.43 & TO & 393.52 & 13.77 \\*
+& & & D/S & & 4.4890 & 9.5585 & 4.8730 & 8.8430 & TO & 20.41 & TO & 584.85 & 15.75 \\[1pt]
+1999 & 7989 & \texttt{anc[0]} & C/S & 8.2939 & & & & & 491.88 & 18.90 & TO & TO & 15.49 \\*
+& & & D/S & & 8.8876 & 16.84 & 8.7475 & 15.37 & TO & 35.51 & TO & TO & 19.16 \\[1pt]
+2999 & 11989 & \texttt{anc[0]} & C/S & 19.57 & & & & & TO & 45.06 & TO & TO & 19.09 \\*
+& & & D/S & & 18.81 & 35.07 & 19.13 & 37.84 & TO & 86.80 & TO & TO & 26.46 \\[1pt]
+3999 & 15989 & \texttt{anc[0]} & C/S & 34.38 & & & & & TO & 85.50 & TO & TO & 25.65 \\*
+& & & D/S & & 39.14 & 65.03 & 39.62 & 69.34 & TO & 171.71 & TO & TO & 38.41 \\[1pt]
+4999 & 19989 & \texttt{anc[0]} & C/S & 64.57 & & & & & TO & 133.87 & TO & TO & 32.77 \\*
+& & & D/S & & 53.45 & 101.01 & 55.92 & 118.59 & TO & 250.68 & TO & TO & 54.00 \\[1pt]
+5999 & 23989 & \texttt{anc[0]} & C/S & 78.95 & & & & & TO & 207.52 & TO & TO & 43.20 \\*
+& & & D/S & & 80.36 & 152.63 & 77.18 & 194.57 & TO & 336.92 & TO & TO & 72.53 \\[1pt]
 \end{longtable}
 \endgroup
 
 \begingroup
 \scriptsize
-\setlength{\tabcolsep}{1.25pt}
-\begin{longtable}{@{}rrllcrrrrrrrrr@{}}
+\setlength{\tabcolsep}{0.88pt}
+\begin{longtable}{@{}rrlcrrrrrrrrrr@{}}
 \caption{Single-ancilla verification: Other circuits. End-to-end time (s).}\label{tab:rq1-other}\\
 \toprule
-& & & & & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} \\
-\cmidrule(lr){6-10}\cmidrule(l){13-14}
-$n$ & Gates & Target & Exp. & Test & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G \\
+& & & Test/ & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){5-9}\cmidrule(lr){12-13}
+$n$ & Gates & Target & Exp. & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endfirsthead
 \toprule
-& & & & & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} \\
-\cmidrule(lr){6-10}\cmidrule(l){13-14}
-$n$ & Gates & Target & Exp. & Test & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G \\
+& & & Test/ & \multicolumn{5}{c}{AutoQ} & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){5-9}\cmidrule(lr){12-13}
+$n$ & Gates & Target & Exp. & Clean & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
 \multicolumn{14}{@{}l}{\textbf{Bridge GHZ}} \\*
-1399 & 2797 & \texttt{anc[0]} & S/S & C & 2.4085 & & & & & 234.39 & 1.6947 & 125.91 & 123.16 \\*
-& & & & D & & 2.4739 & 5.0590 & 2.6434 & 4.6513 & 472.14 & 3.0579 & 337.60 & 85.51 \\[1pt]
-1799 & 3597 & \texttt{anc[0]} & S/S & C & 4.1191 & & & & & 369.60 & 2.4261 & TO & 178.93 \\*
-& & & & D & & 4.0520 & 8.7984 & 4.1193 & 7.7650 & TO & 5.2697 & TO & 281.92 \\[1pt]
-1999 & 3997 & \texttt{anc[0]} & S/S & C & 4.7235 & & & & & 506.66 & 2.8169 & 580.39 & 106.78 \\*
-& & & & D & & 5.2773 & 10.35 & 5.2083 & 10.84 & TO & 6.2302 & 583.49 & 166.94 \\[1pt]
-2399 & 4797 & \texttt{anc[0]} & S/S & C & 6.9917 & & & & & TO & 3.8069 & TO & 144.53 \\*
-& & & & D & & 7.8641 & 15.40 & 7.5820 & 14.76 & TO & 8.8588 & TO & 216.17 \\[1pt]
-3599 & 7197 & \texttt{anc[0]} & S/S & C & 16.69 & & & & & TO & 5.2162 & TO & TO \\*
-& & & & D & & 17.28 & 37.48 & 17.16 & 34.48 & TO & 9.5277 & TO & TO \\[1pt]
-4399 & 8797 & \texttt{anc[0]} & S/S & C & 27.90 & & & & & TO & 6.4991 & TO & TO \\*
-& & & & D & & 24.03 & 45.16 & 24.36 & 61.90 & TO & 12.23 & TO & TO \\[1pt]
-4799 & 9597 & \texttt{anc[0]} & S/S & C & 32.59 & & & & & TO & 6.6320 & TO & TO \\*
-& & & & D & & 30.05 & 59.16 & 33.10 & 67.53 & TO & 13.37 & TO & TO \\[1pt]
+1399 & 2797 & \texttt{anc[0]} & C/S & 2.4085 & & & & & 234.39 & 1.6947 & 125.91 & 123.16 & 4.6087 \\*
+& & & D/S & & 2.4739 & 5.0590 & 2.6434 & 4.6513 & 472.14 & 3.0579 & 337.60 & 85.51 & 5.0681 \\[1pt]
+1799 & 3597 & \texttt{anc[0]} & C/S & 4.1191 & & & & & 369.60 & 2.4261 & TO & 178.93 & 13.12 \\*
+& & & D/S & & 4.0520 & 8.7984 & 4.1193 & 7.7650 & TO & 5.2697 & TO & 281.92 & 14.62 \\[1pt]
+1999 & 3997 & \texttt{anc[0]} & C/S & 4.7235 & & & & & 506.66 & 2.8169 & 580.39 & 106.78 & 8.6814 \\*
+& & & D/S & & 5.2773 & 10.35 & 5.2083 & 10.84 & TO & 6.2302 & 583.49 & 166.94 & 9.3974 \\[1pt]
+2399 & 4797 & \texttt{anc[0]} & C/S & 6.9917 & & & & & TO & 3.8069 & TO & 144.53 & 9.0851 \\*
+& & & D/S & & 7.8641 & 15.40 & 7.5820 & 14.76 & TO & 8.8588 & TO & 216.17 & 10.08 \\[1pt]
+3599 & 7197 & \texttt{anc[0]} & C/S & 16.69 & & & & & TO & 5.2162 & TO & TO & 16.99 \\*
+& & & D/S & & 17.28 & 37.48 & 17.16 & 34.48 & TO & 9.5277 & TO & TO & 23.51 \\[1pt]
+4399 & 8797 & \texttt{anc[0]} & C/S & 27.90 & & & & & TO & 6.4991 & TO & TO & 19.88 \\*
+& & & D/S & & 24.03 & 45.16 & 24.36 & 61.90 & TO & 12.23 & TO & TO & 27.82 \\[1pt]
+4799 & 9597 & \texttt{anc[0]} & C/S & 32.59 & & & & & TO & 6.6320 & TO & TO & 21.10 \\*
+& & & D/S & & 30.05 & 59.16 & 33.10 & 67.53 & TO & 13.37 & TO & TO & 29.53 \\[1pt]
 \midrule
 \multicolumn{14}{@{}l}{\textbf{Bridge phase error}} \\*
-$11^{\ast}$ & 22 & \texttt{anc[0]} & S/U & C & 0.0664 & & & & & 2.4035 & 0.8932 & 1.2229 & 0.3150 \\*
-& & & & D & & 0.0904 & 0.0846 & 0.0714 & 0.1113 & 3.5091 & 0.8544 & 1.1809 & 0.3548 \\[1pt]
-$13^{\ast}$ & 26 & \texttt{anc[0]} & S/U & C & 0.1089 & & & & & 3.4410 & 0.8909 & 1.1945 & 0.3150 \\*
-& & & & D & & 0.1248 & 0.0703 & 0.0852 & 0.1098 & 3.5849 & 0.8403 & 1.2596 & 0.3332 \\[1pt]
-$15^{\ast}$ & 30 & \texttt{anc[0]} & S/U & C & 0.0795 & & & & & 3.3800 & 0.8901 & 1.2478 & 0.3259 \\*
-& & & & D & & 0.0975 & 0.0769 & 0.0790 & 0.0989 & 3.6480 & 0.8343 & 1.2527 & 0.3335 \\[1pt]
+$11^{\ast}$ & 22 & \texttt{anc[0]} & C/S & 0.0664 & & & & & 2.4035 & 0.8932 & 1.2229 & 0.3150 & 2.6386 \\*
+& & & D/U & & 0.0904 & 0.0846 & 0.0714 & 0.1113 & 3.5091 & 0.8544 & 1.1809 & 0.3548 & 2.6132 \\[1pt]
+$13^{\ast}$ & 26 & \texttt{anc[0]} & C/S & 0.1089 & & & & & 3.4410 & 0.8909 & 1.1945 & 0.3150 & 4.8201 \\*
+& & & D/U & & 0.1248 & 0.0703 & 0.0852 & 0.1098 & 3.5849 & 0.8403 & 1.2596 & 0.3332 & 4.6209 \\[1pt]
+$15^{\ast}$ & 30 & \texttt{anc[0]} & C/S & 0.0795 & & & & & 3.3800 & 0.8901 & 1.2478 & 0.3259 & 5.1690 \\*
+& & & D/U & & 0.0975 & 0.0769 & 0.0790 & 0.0989 & 3.6480 & 0.8343 & 1.2527 & 0.3335 & 5.1743 \\[1pt]
 \midrule
 \multicolumn{14}{@{}l}{\textbf{Bridge logic error}} \\*
-$11^{\ast}$ & 24 & \texttt{anc[0]} & U/U & C & 0.0892 & & & & & 2.5558 & 0.8826 & 1.2175 & 0.3193 \\*
-& & & & D & & 0.0698 & 0.1082 & 0.0724 & 0.0947 & 3.4880 & 0.8640 & 1.2097 & 0.3797 \\[1pt]
-$13^{\ast}$ & 29 & \texttt{anc[0]} & U/U & C & 0.0733 & & & & & 2.2118 & 0.8708 & 1.1581 & 0.3213 \\*
-& & & & D & & 0.1177 & 0.0990 & 0.0760 & 0.0841 & 2.2996 & 0.7545 & 1.2549 & 0.4144 \\[1pt]
-$15^{\ast}$ & 32 & \texttt{anc[0]} & U/U & C & 0.1255 & & & & & 3.4510 & 0.8851 & 1.2239 & 0.3465 \\*
-& & & & D & & 0.0776 & 0.1318 & 0.0906 & 0.0954 & 2.3332 & 0.8665 & 1.2360 & 0.3638 \\[1pt]
+$11^{\ast}$ & 24 & \texttt{anc[0]} & C/U & 0.0892 & & & & & 2.5558 & 0.8826 & 1.2175 & 0.3193 & 2.7997 \\*
+& & & D/U & & 0.0698 & 0.1082 & 0.0724 & 0.0947 & 3.4880 & 0.8640 & 1.2097 & 0.3797 & 2.7037 \\[1pt]
+$13^{\ast}$ & 29 & \texttt{anc[0]} & C/U & 0.0733 & & & & & 2.2118 & 0.8708 & 1.1581 & 0.3213 & 5.0653 \\*
+& & & D/U & & 0.1177 & 0.0990 & 0.0760 & 0.0841 & 2.2996 & 0.7545 & 1.2549 & 0.4144 & 5.0754 \\[1pt]
+$15^{\ast}$ & 32 & \texttt{anc[0]} & C/U & 0.1255 & & & & & 3.4510 & 0.8851 & 1.2239 & 0.3465 & 5.2482 \\*
+& & & D/U & & 0.0776 & 0.1318 & 0.0906 & 0.0954 & 2.3332 & 0.8665 & 1.2360 & 0.3638 & 2.8320 \\[1pt]
 \midrule
 \multicolumn{14}{@{}l}{\textbf{Reqomp-MCX}} \\*
-11 & 9 & \texttt{anc[0]} & S/U & C & 0.1139 & & & & & 2.3127 & 0.8943 & 0.3576 & 0.3165 \\*
-& & & & D & & 0.0630 & 0.1192 & 0.0861 & 0.0873 & 3.4543 & 0.8476 & 0.6300 & 0.3572 \\[1pt]
-13 & 11 & \texttt{anc[0]} & S/U & C & 0.0944 & & & & & 3.4541 & 0.8750 & 2.4425 & 0.3101 \\*
-& & & & D & & 0.1104 & 0.1194 & 0.0809 & 0.0879 & 3.1845 & 0.8278 & 2.4017 & 0.3320 \\[1pt]
-15 & 13 & \texttt{anc[0]} & S/U & C & 0.0826 & & & & & 3.3467 & 0.8840 & 1.3133 & 0.3460 \\*
-& & & & D & & 0.1173 & 0.1372 & 0.0770 & 0.1132 & 3.4532 & 0.8658 & 1.3131 & 0.3534 \\[1pt]
+11 & 9 & \texttt{anc[0]} & C/S & 0.1139 & & & & & 2.3127 & 0.8943 & 0.3576 & 0.3165 & 4.1301 \\*
+& & & D/U & & 0.0630 & 0.1192 & 0.0861 & 0.0873 & 3.4543 & 0.8476 & 0.6300 & 0.3572 & 4.1751 \\[1pt]
+13 & 11 & \texttt{anc[0]} & C/S & 0.0944 & & & & & 3.4541 & 0.8750 & 2.4425 & 0.3101 & 4.3136 \\*
+& & & D/U & & 0.1104 & 0.1194 & 0.0809 & 0.0879 & 3.1845 & 0.8278 & 2.4017 & 0.3320 & 4.3147 \\[1pt]
+15 & 13 & \texttt{anc[0]} & C/S & 0.0826 & & & & & 3.3467 & 0.8840 & 1.3133 & 0.3460 & 4.4764 \\*
+& & & D/U & & 0.1173 & 0.1372 & 0.0770 & 0.1132 & 3.4532 & 0.8658 & 1.3131 & 0.3534 & 4.5167 \\[1pt]
 \midrule
 \multicolumn{14}{@{}l}{\textbf{Identity}} \\*
-$5^{\ast}$ & 121 & \texttt{q[0]} & S/S & C & 0.1149 & & & & & 3.4667 & 0.9987 & 1.4618 & 0.3431 \\*
-& & & & D & & 0.1132 & 0.1298 & 0.1041 & 0.1062 & 3.6731 & 1.1884 & 1.4874 & 0.3494 \\[1pt]
-$6^{\ast}$ & 143 & \texttt{q[0]} & S/S & C & 0.1279 & & & & & 3.4869 & 1.0908 & 1.6452 & 0.3509 \\*
-& & & & D & & 0.1309 & 0.1174 & 0.1186 & 0.1373 & 3.2640 & 2.2831 & 1.1872 & 0.3937 \\[1pt]
-$7^{\ast}$ & 160 & \texttt{q[0]} & S/S & C & 0.1429 & & & & & 3.6003 & 3.8081 & 2.4597 & 0.3660 \\*
-& & & & D & & 0.1238 & 0.1249 & 0.1195 & 0.1173 & 3.4679 & 11.08 & 2.4168 & 0.4102 \\[1pt]
+$5^{\ast}$ & 121 & \texttt{q[0]} & C/S & 0.1149 & & & & & 3.4667 & 0.9987 & 1.4618 & 0.3431 & 5.1694 \\*
+& & & D/S & & 0.1132 & 0.1298 & 0.1041 & 0.1062 & 3.6731 & 1.1884 & 1.4874 & 0.3494 & 5.1908 \\[1pt]
+$6^{\ast}$ & 143 & \texttt{q[0]} & C/S & 0.1279 & & & & & 3.4869 & 1.0908 & 1.6452 & 0.3509 & 5.1395 \\*
+& & & D/S & & 0.1309 & 0.1174 & 0.1186 & 0.1373 & 3.2640 & 2.2831 & 1.1872 & 0.3937 & 5.1930 \\[1pt]
+$7^{\ast}$ & 160 & \texttt{q[0]} & C/S & 0.1429 & & & & & 3.6003 & 3.8081 & 2.4597 & 0.3660 & 2.3858 \\*
+& & & D/S & & 0.1238 & 0.1249 & 0.1195 & 0.1173 & 3.4679 & 11.08 & 2.4168 & 0.4102 & 2.5170 \\[1pt]
 \midrule
 \multicolumn{14}{@{}l}{\textbf{Random}} \\*
-30 & 60 & \texttt{q[0]} & U/U & C & 0.1281 & & & & & 3.5597 & 0.9113 & 4.0798 & 0.3445 \\*
-& & & & D & & 0.1460 & 0.1715 & 0.1381 & 0.0983 & 3.6894 & 0.8803 & 4.1646 & 0.3835 \\[1pt]
-50 & 100 & \texttt{q[0]} & U/U & C & 0.1283 & & & & & 3.6944 & 0.8535 & 60.95 & 0.9002 \\*
-& & & & D & & 0.1786 & 0.2283 & 0.1505 & 0.2380 & 3.6804 & 0.8161 & 22.06 & 0.9746 \\[1pt]
-70 & 70 & \texttt{q[2]} & U/U & C & 0.1054 & & & & & 3.4689 & 0.8368 & 13.64 & 0.3670 \\*
-& & & & D & & 0.1058 & 0.1377 & 0.1104 & 0.0917 & 3.4233 & 0.8040 & 13.55 & 0.4462 \\[1pt]
+30 & 60 & \texttt{q[0]} & C/U & 0.1281 & & & & & 3.5597 & 0.9113 & 4.0798 & 0.3445 & 5.0576 \\*
+& & & D/U & & 0.1460 & 0.1715 & 0.1381 & 0.0983 & 3.6894 & 0.8803 & 4.1646 & 0.3835 & 5.0027 \\[1pt]
+50 & 100 & \texttt{q[0]} & C/U & 0.1283 & & & & & 3.6944 & 0.8535 & 60.95 & 0.9002 & 5.2125 \\*
+& & & D/U & & 0.1786 & 0.2283 & 0.1505 & 0.2380 & 3.6804 & 0.8161 & 22.06 & 0.9746 & 2.8351 \\[1pt]
+70 & 70 & \texttt{q[2]} & C/U & 0.1054 & & & & & 3.4689 & 0.8368 & 13.64 & 0.3670 & 2.8283 \\*
+& & & D/U & & 0.1058 & 0.1377 & 0.1104 & 0.0917 & 3.4233 & 0.8040 & 13.55 & 0.4462 & 2.7837 \\[1pt]
 \end{longtable}
 \endgroup
 
@@ -310,24 +314,22 @@ $7^{\ast}$ & 160 & \texttt{q[0]} & S/S & C & 0.1429 & & & & & 3.6003 & 3.8081 & 
 \subsection{Multiple dirty ancillas (RQ2)}
 
 Tables~\ref{tab:multi-cav-grover}--\ref{tab:multi-cav-other} compare the
-four AutoQ methods with QCEC, Quokka\#, and both SliQEC modes on all 51
-full-register configurations. Here $n$ is the total circuit width and $m$ is the number
-of designated dirty ancillas. The expected safe verdicts follow the intended
-dirty-workspace constructions; the unsafe verdicts follow from the
-single-target violations reported in the original artifact. An asterisk
-marks a modified circuit. All 195 completed checks agree with the expected
-verdicts.
+four AutoQ methods with QCEC, Quokka\#, both SliQEC modes, and QuPRS on
+all 51 full-register configurations. Here $n$ is the circuit width and
+$m$ is the number of designated dirty ancillas. The expected safe
+verdicts follow the intended dirty-workspace constructions. The unsafe
+verdicts follow from the single-target violations in the original
+artifact. All 226 completed checks agree with the expected verdicts.
 
-Table~\ref{tab:multi-cav-summary} reports the largest number of designated
-ancillas for which each method returns the expected verdict within the
-common resource limits for each circuit family. Of the 51 configurations,
-\methodSingle{}, \methodTwo{}, \methodTwoSelector{}, and \methodTwoM{}
-complete 14, 50, 50, and 22, respectively. QCEC and Quokka\# complete
-15 and 13. SliQEC-N completes 16 and SliQEC-G completes 15, with MCX-199
-the only additional completion for SliQEC-N. Both \methodTwo{} and
-\methodTwoSelector{} verify all but the
-39-qubit Grover circuit, and reach 4,998 dirty ancillas in the largest
-MCX circuit and 2,999 in the largest Adder circuit.
+Table~\ref{tab:multi-cav-summary} reports the largest $m$ verified in
+each family. Of the 51 configurations, \methodSingle{}, \methodTwo{},
+\methodTwoSelector{}, and \methodTwoM{} complete 14, 50, 50, and 22,
+respectively. QCEC and Quokka\# complete 15 and 13. SliQEC-N completes
+16 and SliQEC-G completes 15, with MCX-199 the only additional completion
+for SliQEC-N. QuPRS completes 31, including all 15 Grover instances
+across the two families. It checks all 18 dirty ancillas of the 39-qubit
+Grover circuit in 115.64 seconds using reduction alone. This is the only
+configuration that \methodTwo{} and \methodTwoSelector{} fail to complete.
 
 \begin{table}[!ht]
 \centering
@@ -335,137 +337,160 @@ MCX circuit and 2,999 in the largest Adder circuit.
 \label{tab:multi-cav-summary}
 \scriptsize
 \setlength{\tabcolsep}{1.5pt}
-\begin{tabular}{@{}lrrrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-Circuit & Cases & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & SliQEC-N & SliQEC-G \\
+& & & & & & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){9-10}
+Circuit & Cases & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
-Grover & 7 & 8 & 16 & 16 & 13 & 8 & 2 & 8 & 8 \\
-Grover (one iteration) & 8 & 0 & 348 & 348 & 158 & 0 & 48 & 48 & 48 \\
-MCX & 11 & 0 & 4998 & 4998 & 298 & 98 & 98 & 98 & 0 \\
-Adder & 9 & 6 & 2999 & 2999 & 299 & 6 & 6 & 6 & 6 \\
-Bridge GHZ & 7 & 0 & 2399 & 2399 & 0 & 0 & 0 & 0 & 0 \\
-Bridge phase error & 3 & 7 & 7 & 7 & 7 & 7 & 7 & 7 & 7 \\
-Bridge logic error & 3 & 7 & 7 & 7 & 7 & 7 & 7 & 7 & 7 \\
-Reqomp-MCX & 3 & 6 & 6 & 6 & 6 & 6 & 6 & 6 & 6 \\
+Grover & 7 & 8 & 16 & 16 & 13 & 8 & 2 & 8 & 8 & 18 \\
+Grover (one iteration) & 8 & 0 & 348 & 348 & 158 & 0 & 48 & 48 & 48 & 348 \\
+MCX & 11 & 0 & 4998 & 4998 & 298 & 98 & 98 & 98 & 0 & 698 \\
+Adder & 9 & 6 & 2999 & 2999 & 299 & 6 & 6 & 6 & 6 & 299 \\
+Bridge GHZ & 7 & 0 & 2399 & 2399 & 0 & 0 & 0 & 0 & 0 & 699 \\
+Bridge phase error & 3 & 7 & 7 & 7 & 7 & 7 & 7 & 7 & 7 & 7 \\
+Bridge logic error & 3 & 7 & 7 & 7 & 7 & 7 & 7 & 7 & 7 & 7 \\
+Reqomp-MCX & 3 & 6 & 6 & 6 & 6 & 6 & 6 & 6 & 6 & 6 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+QuPRS times out on seven MCX, seven Adder, and six Bridge GHZ instances.
+For MCX with 698 dirty ancillas, QuPRS completes 1,396 comparisons
+in 444.31 seconds. With 798 dirty ancillas, it completes 666 of 1,596
+comparisons before the timeout. Both \methodTwo{} and \methodTwoSelector{}
+reach 4,998 dirty ancillas for MCX and 2,999 for Adder. On the 30
+configurations completed by both QuPRS and \methodTwoSelector{}, the
+median ratio of QuPRS time to \methodTwoSelector{} time is 46.09.
+Across RQ1 and RQ2, 42 QuPRS comparisons use GPMC.
+
 \begingroup
 \scriptsize
-\setlength{\tabcolsep}{1.8pt}
-\begin{longtable}{@{}rrrlrrrrrrrr@{}}
+\setlength{\tabcolsep}{1.6pt}
+\begin{longtable}{@{}rrrlrrrrrrrrr@{}}
 \caption{CAV 2026 Grover circuits. End-to-end time (s).}\label{tab:multi-cav-grover}\\
 \toprule
-$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & SliQEC-N & SliQEC-G \\
+& & & & & & & & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){11-12}
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endfirsthead
 \toprule
-$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & SliQEC-N & SliQEC-G \\
+& & & & & & & & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){11-12}
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-\multicolumn{12}{@{}l}{\textbf{Grover}} \\*
-2 & 7 & 120 & S & 0.1273 & 0.1093 & 0.1235 & 0.1941 & 3.4667 & 17.24 & 1.2968 & 0.4011 \\
-3 & 9 & 215 & S & 0.1407 & 0.1962 & 0.1429 & 0.2515 & 4.7335 & TO & 1.5309 & 0.5126 \\
-4 & 11 & 404 & S & 0.1995 & 0.2029 & 0.1369 & 0.2785 & 7.8219 & TO & 2.3948 & 0.6926 \\
-8 & 19 & 3062 & S & 12.74 & 0.7673 & 0.6615 & 6.2534 & 156.28 & TO & 94.95 & 24.85 \\
-13 & 29 & 27281 & S & TO & 21.33 & 13.00 & 272.81 & TO & TO & TO & TO \\
-16 & 35 & 94088 & S & MO & 261.02 & 145.10 & TO & TO & MO & TO & TO \\
-18 & 39 & 210670 & S & MO & TO & TO & TO & TO & MO & TO & TO \\
+\multicolumn{13}{@{}l}{\textbf{Grover}} \\*
+2 & 7 & 120 & S & 0.1273 & 0.1093 & 0.1235 & 0.1941 & 3.4667 & 17.24 & 1.2968 & 0.4011 & 5.1134 \\
+3 & 9 & 215 & S & 0.1407 & 0.1962 & 0.1429 & 0.2515 & 4.7335 & TO & 1.5309 & 0.5126 & 2.5053 \\
+4 & 11 & 404 & S & 0.1995 & 0.2029 & 0.1369 & 0.2785 & 7.8219 & TO & 2.3948 & 0.6926 & 4.7987 \\
+8 & 19 & 3062 & S & 12.74 & 0.7673 & 0.6615 & 6.2534 & 156.28 & TO & 94.95 & 24.85 & 4.8647 \\
+13 & 29 & 27281 & S & TO & 21.33 & 13.00 & 272.81 & TO & TO & TO & TO & 21.19 \\
+16 & 35 & 94088 & S & MO & 261.02 & 145.10 & TO & TO & MO & TO & TO & 52.60 \\
+18 & 39 & 210670 & S & MO & TO & TO & TO & TO & MO & TO & TO & 115.64 \\
 \midrule
-\multicolumn{12}{@{}l}{\textbf{Grover (one iteration)}} \\*
-48 & 99 & 734 & S & MO & 0.3129 & 0.2957 & 13.01 & TO & 375.05 & 174.75 & 360.75 \\
-88 & 179 & 1334 & S & MO & 0.7736 & 0.7862 & 65.95 & TO & TO & TO & TO \\
-118 & 239 & 1784 & S & MO & 1.4103 & 1.3436 & 181.02 & MO & TO & TO & TO \\
-158 & 319 & 2384 & S & MO & 2.4231 & 2.4779 & 344.76 & TO & TO & TO & TO \\
-198 & 399 & 2984 & S & MO & 3.6139 & 4.1222 & TO & MO & TO & TO & TO \\
-238 & 479 & 3584 & S & MO & 5.1061 & 5.7384 & TO & TO & TO & TO & TO \\
-278 & 559 & 4184 & S & MO & 7.0967 & 7.3785 & TO & MO & TO & TO & TO \\
-348 & 699 & 5234 & S & MO & 11.43 & 12.77 & TO & MO & TO & TO & TO \\
+\multicolumn{13}{@{}l}{\textbf{Grover (one iteration)}} \\*
+48 & 99 & 734 & S & MO & 0.3129 & 0.2957 & 13.01 & TO & 375.05 & 174.75 & 360.75 & 4.2176 \\
+88 & 179 & 1334 & S & MO & 0.7736 & 0.7862 & 65.95 & TO & TO & TO & TO & 10.67 \\
+118 & 239 & 1784 & S & MO & 1.4103 & 1.3436 & 181.02 & MO & TO & TO & TO & 19.45 \\
+158 & 319 & 2384 & S & MO & 2.4231 & 2.4779 & 344.76 & TO & TO & TO & TO & 77.17 \\
+198 & 399 & 2984 & S & MO & 3.6139 & 4.1222 & TO & MO & TO & TO & TO & 67.51 \\
+238 & 479 & 3584 & S & MO & 5.1061 & 5.7384 & TO & TO & TO & TO & TO & 227.70 \\
+278 & 559 & 4184 & S & MO & 7.0967 & 7.3785 & TO & MO & TO & TO & TO & 169.08 \\
+348 & 699 & 5234 & S & MO & 11.43 & 12.77 & TO & MO & TO & TO & TO & 313.82 \\
 \end{longtable}
 \endgroup
 
 \begingroup
 \scriptsize
-\setlength{\tabcolsep}{1.8pt}
-\begin{longtable}{@{}rrrlrrrrrrrr@{}}
+\setlength{\tabcolsep}{1.6pt}
+\begin{longtable}{@{}rrrlrrrrrrrrr@{}}
 \caption{CAV 2026 arithmetic circuits. End-to-end time (s).}\label{tab:multi-cav-arithmetic}\\
 \toprule
-$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & SliQEC-N & SliQEC-G \\
+& & & & & & & & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){11-12}
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endfirsthead
 \toprule
-$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & SliQEC-N & SliQEC-G \\
+& & & & & & & & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){11-12}
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-\multicolumn{12}{@{}l}{\textbf{MCX}} \\*
-98 & 199 & 392 & S & MO & 0.2108 & 0.2423 & 11.21 & 330.88 & 43.00 & 36.14 & TO \\
-298 & 599 & 1192 & S & MO & 0.9085 & 0.9337 & 214.33 & TO & TO & TO & TO \\
-498 & 999 & 1992 & S & MO & 2.3870 & 2.5926 & TO & TO & TO & TO & TO \\
-698 & 1399 & 2792 & S & MO & 4.4754 & 4.8573 & TO & TO & TO & TO & TO \\
-798 & 1599 & 3192 & S & MO & 5.4835 & 6.3639 & TO & TO & TO & TO & TO \\
-898 & 1799 & 3592 & S & MO & 6.8345 & 8.0719 & TO & TO & TO & TO & TO \\
-998 & 1999 & 3992 & S & MO & 8.9376 & 9.7161 & TO & TO & TO & TO & TO \\
-1998 & 3999 & 7992 & S & MO & 37.09 & 45.84 & TO & TO & TO & TO & TO \\
-2998 & 5999 & 11992 & S & MO & 87.87 & 103.95 & TO & TO & TO & TO & TO \\
-3998 & 7999 & 15992 & S & MO & 161.69 & 205.98 & TO & TO & MO & TO & TO \\
-4998 & 9999 & 19992 & S & MO & 247.09 & 287.26 & TO & TO & MO & TO & TO \\
+\multicolumn{13}{@{}l}{\textbf{MCX}} \\*
+98 & 199 & 392 & S & MO & 0.2108 & 0.2423 & 11.21 & 330.88 & 43.00 & 36.14 & TO & 9.0638 \\
+298 & 599 & 1192 & S & MO & 0.9085 & 0.9337 & 214.33 & TO & TO & TO & TO & 79.72 \\
+498 & 999 & 1992 & S & MO & 2.3870 & 2.5926 & TO & TO & TO & TO & TO & 170.29 \\
+698 & 1399 & 2792 & S & MO & 4.4754 & 4.8573 & TO & TO & TO & TO & TO & 444.31 \\
+798 & 1599 & 3192 & S & MO & 5.4835 & 6.3639 & TO & TO & TO & TO & TO & TO \\
+898 & 1799 & 3592 & S & MO & 6.8345 & 8.0719 & TO & TO & TO & TO & TO & TO \\
+998 & 1999 & 3992 & S & MO & 8.9376 & 9.7161 & TO & TO & TO & TO & TO & TO \\
+1998 & 3999 & 7992 & S & MO & 37.09 & 45.84 & TO & TO & TO & TO & TO & TO \\
+2998 & 5999 & 11992 & S & MO & 87.87 & 103.95 & TO & TO & TO & TO & TO & TO \\
+3998 & 7999 & 15992 & S & MO & 161.69 & 205.98 & TO & TO & MO & TO & TO & TO \\
+4998 & 9999 & 19992 & S & MO & 247.09 & 287.26 & TO & TO & MO & TO & TO & TO \\
 \midrule
-\multicolumn{12}{@{}l}{\textbf{Adder}} \\*
-6 & 13 & 45 & S & 0.1718 & 0.1285 & 0.0896 & 0.2070 & 3.6796 & 1.0085 & 1.2666 & 0.6629 \\
-299 & 599 & 2389 & S & MO & 1.5268 & 1.6517 & 366.51 & TO & TO & TO & TO \\
-499 & 999 & 3989 & S & MO & 4.0441 & 4.6460 & TO & TO & TO & TO & TO \\
-749 & 1499 & 5989 & S & MO & 8.6836 & 9.8104 & TO & TO & TO & TO & TO \\
-999 & 1999 & 7989 & S & MO & 16.19 & 18.13 & TO & TO & TO & TO & TO \\
-1499 & 2999 & 11989 & S & MO & 36.54 & 46.54 & TO & TO & TO & TO & TO \\
-1999 & 3999 & 15989 & S & MO & 65.53 & 91.05 & TO & TO & TO & TO & TO \\
-2499 & 4999 & 19989 & S & MO & 123.46 & 143.58 & TO & TO & TO & TO & TO \\
-2999 & 5999 & 23989 & S & MO & 167.99 & 218.63 & TO & TO & TO & TO & TO \\
+\multicolumn{13}{@{}l}{\textbf{Adder}} \\*
+6 & 13 & 45 & S & 0.1718 & 0.1285 & 0.0896 & 0.2070 & 3.6796 & 1.0085 & 1.2666 & 0.6629 & 5.3388 \\
+299 & 599 & 2389 & S & MO & 1.5268 & 1.6517 & 366.51 & TO & TO & TO & TO & 155.19 \\
+499 & 999 & 3989 & S & MO & 4.0441 & 4.6460 & TO & TO & TO & TO & TO & TO \\
+749 & 1499 & 5989 & S & MO & 8.6836 & 9.8104 & TO & TO & TO & TO & TO & TO \\
+999 & 1999 & 7989 & S & MO & 16.19 & 18.13 & TO & TO & TO & TO & TO & TO \\
+1499 & 2999 & 11989 & S & MO & 36.54 & 46.54 & TO & TO & TO & TO & TO & TO \\
+1999 & 3999 & 15989 & S & MO & 65.53 & 91.05 & TO & TO & TO & TO & TO & TO \\
+2499 & 4999 & 19989 & S & MO & 123.46 & 143.58 & TO & TO & TO & TO & TO & TO \\
+2999 & 5999 & 23989 & S & MO & 167.99 & 218.63 & TO & TO & TO & TO & TO & TO \\
 \end{longtable}
 \endgroup
 
 \begingroup
 \scriptsize
-\setlength{\tabcolsep}{1.8pt}
-\begin{longtable}{@{}rrrlrrrrrrrr@{}}
+\setlength{\tabcolsep}{1.6pt}
+\begin{longtable}{@{}rrrlrrrrrrrrr@{}}
 \caption{CAV 2026 bridge and Reqomp circuits. End-to-end time (s).}\label{tab:multi-cav-other}\\
 \toprule
-$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & SliQEC-N & SliQEC-G \\
+& & & & & & & & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){11-12}
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endfirsthead
 \toprule
-$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & SliQEC-N & SliQEC-G \\
+& & & & & & & & & & \multicolumn{2}{c}{SliQEC} & \\
+\cmidrule(lr){11-12}
+$m$ & $n$ & Gates & Exp. & \methodSingle{} & \methodTwo{} & \methodTwoSelector{} & \methodTwoM{} & QCEC & Quokka\# & N & G & QuPRS \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-\multicolumn{12}{@{}l}{\textbf{Bridge GHZ}} \\*
-699 & 1399 & 2797 & S & MO & 5.5367 & 6.3403 & TO & TO & TO & TO & TO \\
-899 & 1799 & 3597 & S & MO & 8.5527 & 10.84 & TO & TO & TO & TO & TO \\
-999 & 1999 & 3997 & S & MO & 11.98 & 13.13 & TO & TO & TO & TO & TO \\
-1199 & 2399 & 4797 & S & MO & 16.24 & 20.07 & TO & TO & TO & TO & TO \\
-1799 & 3599 & 7197 & S & MO & 39.67 & 54.73 & TO & TO & TO & TO & TO \\
-2199 & 4399 & 8797 & S & MO & 59.84 & 84.33 & TO & TO & TO & TO & TO \\
-2399 & 4799 & 9597 & S & MO & 68.10 & 104.00 & TO & TO & TO & TO & TO \\
+\multicolumn{13}{@{}l}{\textbf{Bridge GHZ}} \\*
+699 & 1399 & 2797 & S & MO & 5.5367 & 6.3403 & TO & TO & TO & TO & TO & 442.34 \\
+899 & 1799 & 3597 & S & MO & 8.5527 & 10.84 & TO & TO & TO & TO & TO & TO \\
+999 & 1999 & 3997 & S & MO & 11.98 & 13.13 & TO & TO & TO & TO & TO & TO \\
+1199 & 2399 & 4797 & S & MO & 16.24 & 20.07 & TO & TO & TO & TO & TO & TO \\
+1799 & 3599 & 7197 & S & MO & 39.67 & 54.73 & TO & TO & TO & TO & TO & TO \\
+2199 & 4399 & 8797 & S & MO & 59.84 & 84.33 & TO & TO & TO & TO & TO & TO \\
+2399 & 4799 & 9597 & S & MO & 68.10 & 104.00 & TO & TO & TO & TO & TO & TO \\
 \midrule
-\multicolumn{12}{@{}l}{\textbf{Bridge phase error}} \\*
-5 & $11^{\ast}$ & 22 & U & 0.0637 & 0.0537 & 0.0552 & 0.0806 & 2.0518 & 0.8206 & 1.2181 & 0.5837 \\
-6 & $13^{\ast}$ & 26 & U & 0.0603 & 0.0534 & 0.0545 & 0.0866 & 2.3161 & 0.9219 & 1.1785 & 0.6523 \\
-7 & $15^{\ast}$ & 30 & U & 0.0643 & 0.0614 & 0.0630 & 0.1066 & 3.5958 & 1.0287 & 1.2134 & 0.7337 \\
+\multicolumn{13}{@{}l}{\textbf{Bridge phase error}} \\*
+5 & $11^{\ast}$ & 22 & U & 0.0637 & 0.0537 & 0.0552 & 0.0806 & 2.0518 & 0.8206 & 1.2181 & 0.5837 & 4.7887 \\
+6 & $13^{\ast}$ & 26 & U & 0.0603 & 0.0534 & 0.0545 & 0.0866 & 2.3161 & 0.9219 & 1.1785 & 0.6523 & 4.7288 \\
+7 & $15^{\ast}$ & 30 & U & 0.0643 & 0.0614 & 0.0630 & 0.1066 & 3.5958 & 1.0287 & 1.2134 & 0.7337 & 5.1811 \\
 \midrule
-\multicolumn{12}{@{}l}{\textbf{Bridge logic error}} \\*
-5 & $11^{\ast}$ & 24 & U & 0.0569 & 0.0529 & 0.0504 & 0.0786 & 2.0648 & 0.8549 & 1.1709 & 0.5896 \\
-6 & $13^{\ast}$ & 29 & U & 0.0571 & 0.0562 & 0.0516 & 0.0866 & 2.2475 & 0.8965 & 1.1561 & 0.6640 \\
-7 & $15^{\ast}$ & 32 & U & 0.0571 & 0.0544 & 0.0514 & 0.1043 & 2.4261 & 0.9449 & 1.2660 & 0.7330 \\
+\multicolumn{13}{@{}l}{\textbf{Bridge logic error}} \\*
+5 & $11^{\ast}$ & 24 & U & 0.0569 & 0.0529 & 0.0504 & 0.0786 & 2.0648 & 0.8549 & 1.1709 & 0.5896 & 2.6512 \\
+6 & $13^{\ast}$ & 29 & U & 0.0571 & 0.0562 & 0.0516 & 0.0866 & 2.2475 & 0.8965 & 1.1561 & 0.6640 & 5.1439 \\
+7 & $15^{\ast}$ & 32 & U & 0.0571 & 0.0544 & 0.0514 & 0.1043 & 2.4261 & 0.9449 & 1.2660 & 0.7330 & 5.2317 \\
 \midrule
-\multicolumn{12}{@{}l}{\textbf{Reqomp-MCX}} \\*
-4 & 11 & 9 & U & 0.0834 & 0.1124 & 0.0803 & 0.1803 & 3.4810 & 0.9469 & 0.6167 & 0.5069 \\
-5 & 13 & 11 & U & 0.1161 & 0.1130 & 0.0905 & 0.1730 & 3.1660 & 0.9683 & 0.3632 & 0.5990 \\
-6 & 15 & 13 & U & 0.1418 & 0.1275 & 0.0884 & 0.1905 & 3.4515 & 1.0726 & 1.1917 & 0.6685 \\
+\multicolumn{13}{@{}l}{\textbf{Reqomp-MCX}} \\*
+4 & 11 & 9 & U & 0.0834 & 0.1124 & 0.0803 & 0.1803 & 3.4810 & 0.9469 & 0.6167 & 0.5069 & 4.5845 \\
+5 & 13 & 11 & U & 0.1161 & 0.1130 & 0.0905 & 0.1730 & 3.1660 & 0.9683 & 0.3632 & 0.5990 & 4.5969 \\
+6 & 15 & 13 & U & 0.1418 & 0.1275 & 0.0884 & 0.1905 & 3.4515 & 1.0726 & 1.1917 & 0.6685 & 4.6340 \\
 \end{longtable}
 \endgroup
 
